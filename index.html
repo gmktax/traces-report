@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GMK TRACES Report</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com https://raw.githubusercontent.com; img-src data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --line:#e1e8e5; --line2:#c8d5cf; --text:#0c1f1c; --muted:#56706a; --faint:#8aa29b;
+  --brand:#0f6b62; --brand-2:#0d9488; --brand-soft:#e3f6f2; --navy:#04201d;
+  --ok:#137a3d; --ok-soft:#e6f5ec; --ok-c:#22a05a;
+  --warn:#a85a06; --warn-soft:#fdf2e1; --warn-c:#f0a020;
+  --bad:#b72424; --bad-soft:#fdeaea; --bad-c:#e04848;
+  --grad-brand:linear-gradient(135deg,#064e46 0%,#0d9488 55%,#f59e0b 130%);
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);
+  --shadow-md:0 6px 16px rgba(16,24,40,.08);
+  --shadow-lg:0 18px 40px rgba(10,26,56,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1000px 500px at 0% 0%,#dcf3ee 0%,transparent 60%),radial-gradient(900px 500px at 100% 0%,#fdf1dc 0%,transparent 55%),var(--bg);background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select{font:inherit;color:inherit}
+.ic{flex:none;display:inline-block;vertical-align:middle}
+.hidden{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.logo{display:grid;place-items:center;color:#fff;background:var(--grad-brand);font-weight:800;letter-spacing:.02em;box-shadow:0 8px 20px rgba(13,148,136,.35)}
+
+/* ---------- LOCK ---------- */
+.lock{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1200px 600px at 15% 10%,#0d7a6f 0%,transparent 60%),radial-gradient(900px 600px at 90% 90%,#b45309 0%,transparent 60%),var(--navy);transition:opacity .35s ease}
+.lock.out{opacity:0;pointer-events:none}
+.lock::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(circle at center,#000 30%,transparent 75%)}
+.lock-card{position:relative;width:340px;max-width:calc(100vw - 32px);background:rgba(255,255,255,.98);border-radius:22px;padding:32px 28px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35);text-align:center}
+.lock-card .logo{width:60px;height:60px;border-radius:17px;margin:0 auto 16px;font-size:17px}
+.lock-card h1{font-size:20px;font-weight:800;letter-spacing:-.015em}
+.lock-card h1 span{background:var(--grad-brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lock-card p{color:var(--muted);font-size:13px;margin-top:4px}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin:24px 0 22px}
+.pin-dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2);transition:all .15s}
+.pin-dots span.on{background:var(--brand-2);border-color:var(--brand-2)}
+.pin-dots.err span{border-color:var(--bad-c);background:var(--bad-c)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{height:54px;border-radius:12px;background:#eef5f2;font-size:20px;font-weight:600;transition:background .12s,transform .08s;display:grid;place-items:center}
+.key:hover{background:#e1efeb}
+.key:active{transform:scale(.96);background:#d3e7e1}
+.key.blank{visibility:hidden}
+.lock-msg{height:18px;margin-top:14px;font-size:12.5px;color:var(--bad);font-weight:500}
+.lock-foot{margin-top:6px;font-size:11.5px;color:var(--faint);display:flex;gap:6px;align-items:center;justify-content:center}
+
+/* ---------- TOP BAR ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1320px;margin:0 auto;height:64px;padding:0 24px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;cursor:pointer}
+.brand .logo{width:38px;height:38px;border-radius:11px;font-size:12px}
+.brand-t{font-weight:800;font-size:16px;letter-spacing:-.015em;white-space:nowrap}
+.brand-t span{background:var(--grad-brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-s{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.crumb{display:flex;align-items:center;gap:8px;margin-left:8px;padding-left:16px;border-left:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.crumb b{color:var(--text)}
+.crumb a{cursor:pointer}.crumb a:hover{color:var(--brand-2)}
+.top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.sync{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap}
+.sync .d{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.sync.synced .d{background:var(--ok-c);box-shadow:0 0 0 3px rgba(34,160,90,.18)}
+.sync.saving .d,.sync.pending .d{background:var(--warn-c);animation:pulse 1s infinite}
+.sync.error{color:var(--bad);border-color:#f3c9c9;background:var(--bad-soft)}
+.sync.error .d{background:var(--bad-c)}
+@keyframes pulse{50%{opacity:.35}}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line);background:#fff;transition:all .12s}
+.icon-btn:hover{color:var(--text);background:#f1f7f5;border-color:var(--line2)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 16px;border-radius:10px;font-weight:600;font-size:13.5px;transition:all .15s;white-space:nowrap}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px}
+.btn.primary{background:var(--grad-brand);color:#fff;box-shadow:0 4px 12px rgba(13,148,136,.28)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+.btn.ghost:hover{background:#f1f7f5;border-color:var(--line2)}
+.btn.soft{background:var(--brand-soft);color:var(--brand)}
+.btn.soft:hover{background:#d3f0ea}
+.btn.danger{color:var(--bad);background:#fff;border:1px solid #f1d0d0}
+.btn.danger:hover{background:var(--bad-soft)}
+.btn.red{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff}
+.btn.up{background:#fff;border:1px solid var(--line2);color:var(--brand)}
+.btn.up:hover{border-color:var(--brand-2);background:var(--brand-soft)}
+.mini{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--faint);flex:none;transition:background .12s,color .12s}
+.mini:hover{background:var(--brand-soft);color:var(--brand-2)}
+.mini.del:hover{background:var(--bad-soft);color:var(--bad)}
+.mini[disabled]{opacity:.3;pointer-events:none}
+
+.page{max-width:1320px;margin:0 auto;padding:28px 24px 64px}
+
+/* ---------- HOME ---------- */
+.hello{margin:6px 0 22px}
+.hello .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-2)}
+.hello h2{font-size:28px;font-weight:800;letter-spacing:-.025em;margin-top:4px}
+.hello p{color:var(--muted);margin-top:4px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pick{position:relative;overflow:hidden;border-radius:22px;padding:24px 24px 20px;color:var(--on,#fff);border:1px solid rgba(255,255,255,.7);background:var(--g);cursor:pointer;box-shadow:0 14px 34px var(--gs);transition:transform .18s,box-shadow .18s;min-height:300px;display:flex;flex-direction:column}
+.pick:hover{transform:translateY(-3px);box-shadow:0 20px 44px var(--gs)}
+.pick::before{content:"";position:absolute;width:380px;height:380px;right:-120px;top:-170px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 65%)}
+.pick::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1.3px);background-size:18px 18px;mask-image:linear-gradient(120deg,transparent 30%,#000 100%);pointer-events:none}
+.pick > *{position:relative;z-index:1}
+.pick-top{display:flex;align-items:flex-start;gap:14px}
+.pick-ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--gb);box-shadow:0 6px 14px var(--gs)}
+.pick-name{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.pick-sub{font-size:13px;color:var(--mute);margin-top:3px;font-weight:500}
+.zone{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.95);color:var(--text);font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.zone .d{width:9px;height:9px;border-radius:50%}
+.pick-mid{display:flex;align-items:center;gap:22px;margin-top:14px;flex:1}
+.pick .gauge{width:200px;flex:none}
+.g-track{fill:none;stroke:var(--trk,#edf0f5);stroke-width:16;stroke-linecap:round}
+.g-val{fill:none;stroke-width:16;stroke-linecap:round;transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}
+.g-num{font-size:34px;font-weight:800;fill:var(--on,var(--text));text-anchor:middle;letter-spacing:-.03em}
+.g-pct{font-size:18px;font-weight:700;fill:var(--mute,var(--muted))}
+.g-cap{font-size:11px;fill:var(--mute,var(--faint));text-anchor:middle;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.gauge-svg{width:100%;display:block}
+.pick-stats{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.ps-row{display:flex;align-items:baseline;gap:8px;font-size:12.5px;font-weight:500;padding:7px 10px;border-radius:11px;background:var(--glass);border:1px solid rgba(255,255,255,.6)}
+.ps-row b{white-space:nowrap}
+.ps-row .ids{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ps-done{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.75);color:var(--ok);font-weight:700;font-size:13px}
+.pick-foot{display:flex;align-items:center;gap:18px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(0,0,0,.08)}
+.pk .n{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.pk .l{font-size:11.5px;color:var(--mute);font-weight:500}
+.pick-go{margin-left:auto;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;background:var(--gb);color:#fff;font-weight:700;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.15);transition:gap .15s}
+.pick:hover .pick-go{gap:12px}
+.strip{margin-top:18px;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);flex-wrap:wrap;position:relative;overflow:hidden}
+.strip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--sg,var(--grad-brand))}
+.s-ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--sg,var(--grad-brand));box-shadow:0 6px 14px rgba(13,148,136,.22);flex:none}
+.s-t{font-weight:700;font-size:15px}
+.s-s{font-size:12.5px;color:var(--muted);margin-top:1px}
+.strip .acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vd{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 6px 0 12px;border-radius:10px;background:#fff3dc;border:1px solid #f6cf8a;color:#92400e;font-weight:600;font-size:13px}
+.vd input{height:28px;border:1px solid #f6cf8a;border-radius:7px;background:#fff;padding:0 6px;font-size:13px;color:#78350f}
+
+/* ---------- FA PAGE ---------- */
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.bar .sp{flex:1}
+.title{display:flex;align-items:flex-end;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.title h2{font-size:28px;font-weight:800;letter-spacing:-.025em}
+.title p{color:var(--muted);margin-top:3px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+.count{font-size:12px;font-weight:600;color:var(--muted);background:#f1f4f9;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.filters{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:240px}
+.search .ic{position:absolute;left:12px;top:11px;color:var(--faint)}
+.search input,.sel{height:38px;border:1px solid var(--line2);border-radius:10px;background:#fff;outline:none;font-size:13.5px;transition:border-color .12s,box-shadow .12s}
+.search input{width:100%;padding:0 12px 0 36px}
+.sel{padding:0 10px;min-width:180px}
+.search input:focus,.sel:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+.fund-head{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;transition:background .12s}
+.fund-head:hover{background:#f2faf8}
+.fchev{color:var(--faint);transition:transform .2s;display:grid}
+.fund.open .fchev{transform:rotate(90deg);color:var(--brand-2)}
+.fund.open .fund-head{border-bottom:1px solid var(--line)}
+.fh-main{flex:1;min-width:0}
+.fh-top{display:flex;align-items:center;gap:9px;min-width:0}
+.fidbig{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:16px;white-space:nowrap}
+.fname{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fh-sub{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+.fh-sub .dot{color:var(--faint)}
+.panel.fund.tinted{background:var(--pbg);border-color:var(--pbd);border-left:5px solid var(--pac)}
+.panel.fund.tinted .fund-head:hover{background:rgba(255,255,255,.6)}
+.panel.fund.tinted.open .fund-head{background:rgba(255,255,255,.55);border-bottom-color:var(--pbd)}
+.panel.fund.tinted .crow{border-top-color:var(--pbd)}
+.ftype{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap;flex:none}
+.ftype.t-E{background:#e3f6f2;color:#0f6b62}.ftype.t-B{background:#fdf2e1;color:#9a5206}.ftype.t-BE{background:#f2ecff;color:#5b2bb5}
+.pchip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-weight:700;font-size:12px;background:#f1f4f9;color:var(--muted)}
+.tinted .pchip{background:#fff;color:var(--ptx);border:1px solid var(--pbd)}
+.tinted .pchip .ic{color:var(--pac)}
+.st{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.st.ok{background:var(--ok-soft);color:var(--ok)}
+.st.pend{background:var(--warn-soft);color:var(--warn)}
+.st.bad{background:var(--bad-soft);color:var(--bad)}
+.st.none{background:#f1f4f9;color:var(--muted)}
+.crow{display:flex;align-items:center;gap:12px;padding:11px 16px 11px 46px;border-top:1px solid #eef1f6}
+.crow:first-child{border-top:0}
+.crow.add{justify-content:center;color:var(--brand-2);font-weight:600;font-size:13px;gap:7px;padding-left:16px;cursor:pointer}
+.crow.add:hover{background:rgba(227,246,242,.6)}
+.ccode{display:inline-grid;place-items:center;min-width:30px;height:28px;padding:0 8px;border-radius:8px;font-weight:800;font-size:13px;color:#92400e;background:#fff3dc;flex:none}
+.cr-main{flex:1;min-width:0}
+.cr-name{font-weight:700;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cr-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.blk{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#e3f6f2;color:var(--brand);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.pend-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.pend-t{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--warn);margin-bottom:4px}
+.pend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 10px}
+.prow{display:flex;align-items:baseline;gap:6px;padding:6px 9px;border-radius:8px;margin-top:5px;font-size:13px;background:var(--pbg,#f1f4f9);border-left:4px solid var(--pac,#94a3b8)}
+.prow b{color:var(--ptx,var(--text));white-space:nowrap}
+.prow .ids{color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6}
+.prow .ids a{cursor:pointer;color:var(--ptx,var(--brand));font-weight:600}
+.prow .ids a:hover{text-decoration:underline}
+.ready{padding:12px 14px;border-radius:12px;background:var(--ok-soft);border:1px solid #bfe5cb;color:var(--ok);font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.big-empty{text-align:center;padding:50px 20px;background:#fff;border:1.5px dashed var(--line2);border-radius:18px;color:var(--muted)}
+.big-empty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+.big-empty .btn{margin-top:16px}
+.ivs{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.ivs span{font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:#f1f4f9;color:#334155;font-variant-numeric:tabular-nums}
+.ivs span i{font-style:normal;color:var(--faint);margin-right:3px}
+
+/* ---------- DRAWER ---------- */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(10,20,40,.32);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:760px;max-width:100vw;background:#fff;box-shadow:var(--shadow-lg);transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.d-head{position:relative;padding:20px 22px 18px;display:flex;gap:14px;align-items:flex-start;color:#fff;background:var(--gb,var(--grad-brand));overflow:hidden}
+.d-head::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.3px);background-size:18px 18px;mask-image:linear-gradient(120deg,transparent 40%,#000 100%);pointer-events:none}
+.d-head > *{position:relative;z-index:1}
+.d-ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.18);flex:none}
+.d-who{flex:1;min-width:0}
+.d-name{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.d-role{font-size:12.5px;color:rgba(255,255,255,.85);font-weight:500;margin-top:1px}
+.d-meta{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.25)}
+.x-btn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16)}
+.x-btn:hover{background:rgba(255,255,255,.3)}
+.d-body{flex:1;overflow:auto;padding:20px 22px 24px}
+.d-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;background:#fbfcfe}
+.d-foot .sp{flex:1}
+.sec-t{display:flex;align-items:center;gap:8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--muted);margin:2px 0 10px}
+.errbox,.okbox,.warnbox{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px;padding:10px 12px;border-radius:10px;font-size:12.5px}
+.errbox{background:var(--bad-soft);color:var(--bad)}
+.okbox{background:var(--ok-soft);color:var(--ok)}
+.warnbox{background:var(--warn-soft);color:var(--warn)}
+.warnbox ul{padding-left:16px;margin-top:2px}
+.d-empty{border:1.5px dashed var(--line2);border-radius:14px;padding:26px;text-align:center;color:var(--muted);font-size:13px}
+
+/* tables */
+.tw{border:1px solid var(--line);border-radius:12px;overflow:auto}
+.rt{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.rt th{position:sticky;top:0;z-index:1;background:#eef5f2;text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rt td{padding:8px 10px;border-bottom:1px solid #eef1f6;vertical-align:middle;white-space:nowrap}
+.rt .r{text-align:right;font-variant-numeric:tabular-nums}
+.rt tbody tr:hover td{background:#f3fbf9}
+.rt th.ivh{text-align:center;border-left:1px solid var(--line)}
+.rt .bl{border-left:1px solid var(--line)}
+.rt thead tr:nth-child(2) th{top:33px}
+.rt td.up{background:#fdeaea!important;color:var(--bad);font-weight:700}
+.rt td.dn{background:#e6f5ec!important;color:var(--ok);font-weight:700}
+.rt td.nw{background:#fdf2e1!important;color:var(--warn);font-weight:700}
+.rt td.y{color:var(--muted)}
+.rt td.na{color:#c4cbd6}
+.rt tr.fsep td{border-top:2px solid #e3e7ef}
+.fa-pill{display:inline-flex;height:20px;align-items:center;padding:0 7px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;background:var(--gb)}
+
+/* compare */
+.cmp-tool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;background:#e4eeea;padding:3px;border-radius:10px;gap:2px}
+.seg button{height:30px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.seg button.on{background:#fff;color:var(--text);box-shadow:var(--shadow)}
+.thr{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:600}
+.thr input{width:70px;height:32px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;text-align:right}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.rk{padding:8px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);min-width:110px;box-shadow:var(--shadow)}
+.rk .n{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.rk .l{font-size:11.5px;color:var(--muted)}
+.rk.g{background:var(--grad-brand);color:#fff;border:0}
+.rk.g .l{color:rgba(255,255,255,.8)}
+.cmp-wrap{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto;max-height:calc(100vh - 290px)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 2px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+
+/* ---------- FORMS / MODAL ---------- */
+.f{margin-bottom:14px}
+.f label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.f .hint{font-size:11.5px;color:var(--faint);margin-top:4px}
+.inp{width:100%;border:1px solid var(--line2);border-radius:9px;padding:10px 12px;background:#fff;outline:none;transition:border-color .12s,box-shadow .12s;font-size:14px}
+.inp:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+.modal-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.42);padding:16px;opacity:0;pointer-events:none;transition:opacity .15s}
+.modal-wrap.show{opacity:1;pointer-events:auto}
+.modal{width:480px;max-width:100%;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:18px;box-shadow:var(--shadow-lg);transform:scale(.97);transition:transform .15s}
+.modal-wrap.show .modal{transform:none}
+.mh{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.mh .m-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--grad-brand);flex:none}
+.mh h3{font-size:16px;font-weight:700}
+.mh p{font-size:12.5px;color:var(--muted)}
+.mh .icon-btn{margin-left:auto;border:0}
+.mb{padding:18px 20px}
+.mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#fbfcfe}
+.merr{color:var(--bad);font-size:12.5px;font-weight:500;min-height:16px}
+.note{font-size:12.5px;color:var(--muted);background:#f1f7f5;border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.5}
+.note b{color:var(--text)}
+.note ol{padding-left:18px;margin-top:4px}
+.conn{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin:2px 0 14px}
+.conn.ok{color:var(--ok)}.conn.bad{color:var(--bad)}.conn.wait{color:var(--muted)}
+.hr{height:1px;background:var(--line);margin:16px 0}
+.tick{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.tick:hover{background:#f2faf8}
+.tick input{width:18px;height:18px;margin-top:1px;accent-color:var(--brand-2);flex:none}
+.tick b{display:block;font-size:13.5px}.tick small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+.mt td{padding:4px 6px}
+.mt tr.mfund td{background:#f5f7ff;border-top:2px solid #e3e7ef}
+.mi{height:30px;border:1px solid transparent;border-radius:7px;background:transparent;padding:0 7px;font-size:12.5px;outline:none;transition:border-color .12s,background .12s;max-width:100%}
+.mi:hover{border-color:var(--line2);background:#fff}
+.mi:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+.mi.bad{border-color:var(--bad-c);background:var(--bad-soft)}
+.mt tr.mfund .mi[data-k="code"]{font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.mt .mi[data-k="isin"],.mt .mi[data-k="blk"]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.mt .mi[data-k="spb"]{text-align:right}
+.auto-spb{display:inline-flex;flex-direction:column;align-items:flex-end;padding:2px 7px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.auto-spb small{font-size:10.5px;font-weight:600;color:#9a5206}
+.mt .mi[data-k="name"]{min-width:160px;width:100%}
+.mt td:last-child{width:1%;white-space:nowrap;padding-right:10px}
+.mt .mini{width:26px;height:26px}
+.mt th,.mt td{padding-left:5px;padding-right:5px}
+.res{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:10px;margin-bottom:6px;font-size:12.5px;border:1px solid var(--line)}
+.res b{display:block;font-size:13px;word-break:break-all}.res span{color:var(--muted)}
+.res .ic{margin-top:2px}.res-ok .ic{color:var(--ok)}.res-w{background:var(--warn-soft);border-color:#f3d9a6}.res-w .ic{color:var(--warn)}
+.res-x{background:var(--bad-soft);border-color:#f3c9c9}.res-x .ic{color:var(--bad)}.res-x span{color:var(--bad)}
+.modal.wide-m{width:640px}
+.connect-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;padding:18px 20px;border-radius:18px;background:linear-gradient(135deg,#fff8eb,#fff);border:1.5px solid #f3cf8a;box-shadow:0 8px 20px rgba(240,160,32,.15)}
+.pin-in{letter-spacing:.6em;text-align:center;font-size:22px;font-weight:700}
+
+/* ---------- TOAST ---------- */
+.toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#062b27;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;animation:tin .2s ease;max-width:90vw}
+.toast .ic{color:#6ee7a0}
+.toast.err .ic{color:#ff8a8a}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:900px){ .picks{grid-template-columns:1fr} .crumb{display:none} }
+@media (max-width:640px){
+  .topbar-in{padding:0 12px;gap:8px}.brand-s,.sync .t{display:none}
+  .page{padding:18px 12px 48px}
+  .pick-mid{flex-direction:column;align-items:stretch}.pick .gauge{margin:0 auto}
+  .strip .acts{margin-left:0;width:100%}
+}
+/* ---- TRACES Report additions ---- */
+.hint{font-size:11.5px;color:var(--faint);margin-top:4px}
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.mcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfcfe}
+.mc-h{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.pool{display:grid;grid-template-columns:1fr 130px 54px;gap:8px;align-items:center;margin-bottom:6px;font-size:12.5px}
+.pool .inp{padding:6px 9px;text-align:right;font-size:13px}
+.pool em{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:999px;text-align:center}
+.pool em.report{background:var(--ok-soft);color:var(--ok)}.pool em.manual{background:var(--warn-soft);color:var(--warn)}.pool em.none{background:#eef1f6;color:var(--faint)}
+.steps{width:100%;border-collapse:collapse;font-size:12.5px}
+.steps td{padding:4px 0;border-bottom:1px dashed var(--line)}
+.steps .r{text-align:right;font-variant-numeric:tabular-nums}
+.steps tr.b td{font-weight:800;color:var(--brand)}
+.rt td.neg,.neg{color:var(--bad)}
+.rt tr.tot td{font-weight:800;background:#f3f5fa}
+.lots{display:flex;flex-direction:column;gap:1px;margin-top:3px}
+.lots span{font-size:11px;color:var(--muted)}
+.lots i{font-style:normal;font-weight:700;padding:0 5px;border-radius:4px;margin-left:5px;font-size:10.5px}
+.lots i.LT{background:var(--brand-soft);color:var(--brand)}.lots i.ST{background:var(--warn-soft);color:var(--warn)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 14px}
+.drawer{width:1080px}
+.warnbox a{text-decoration:underline;cursor:pointer;font-weight:700}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.pick[data-act]{user-select:none}
+@media (max-width:900px){.cg2{grid-template-columns:1fr}}
+.mi.chg{background:var(--warn-soft);border-color:#f3d9a6}
+.ign{margin:0 16px 16px;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px;background:#fbfcfe;font-size:12.5px}
+.ign > b{display:block;margin-bottom:8px}
+.ign .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ign .chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;font-size:11.5px;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.ign .chip.used{background:var(--ok-soft);color:var(--ok)}
+.ign .chip.ign-c{background:#f1f4f9;color:#475569;border:1px solid var(--line)}
+.ign .chip i{font-style:normal;font-family:Inter,sans-serif;font-size:10px;font-weight:700;color:#fff;background:#94a3b8;border-radius:4px;padding:1px 5px}
+/* ---- TRACES identity ---- */
+.logo{border-radius:12px!important;font-size:13px!important;letter-spacing:.04em}
+.brand .logo{background:conic-gradient(from 200deg,#064e46,#0d9488,#f59e0b,#064e46)}
+.lock-card .logo{background:conic-gradient(from 200deg,#064e46,#0d9488,#f59e0b,#064e46);border-radius:50%!important}
+.topbar{border-bottom:0;box-shadow:0 1px 0 var(--line)}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:linear-gradient(90deg,#0d9488,#f59e0b)}
+.brand-t span,.lock-card h1 span{background:linear-gradient(90deg,#0d9488,#d97706)!important;-webkit-background-clip:text!important;background-clip:text!important}
+.hello .eyebrow{color:#b45309}
+.stepper{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 0 20px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.stp{display:flex;gap:12px;align-items:center;padding:14px 18px;position:relative}
+.stp + .stp{border-left:1px solid var(--line)}
+.stp .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#eef5f2;color:var(--muted);flex:none;border:2px solid var(--line2)}
+.stp.done .n{background:var(--ok-c);color:#fff;border-color:var(--ok-c)}
+.stp.now .n{background:#f59e0b;color:#fff;border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.18)}
+.stp b{display:block;font-size:13.5px}.stp span{font-size:12px;color:var(--muted)}
+.stp.now{background:linear-gradient(90deg,#fff8eb,#fff)}
+.strip{border-radius:14px}
+.strip::before{width:6px}
+.pick{border-radius:18px}
+.pick-name{letter-spacing:-.01em}
+.fund-head{border-left:4px solid transparent}
+.panel.fund.open .fund-head{border-left-color:#0d9488}
+.st.ok{background:#dcf5ec}
+.rt th{background:#eef5f2;color:#3f5e57}
+.tabs button.on,.seg button.on{color:var(--brand)}
+/* v3: team-method computation table, summary */
+.cg2{grid-template-columns:minmax(300px,.9fr) 1.4fr}
+.pool select.inp{grid-column:2/4;padding:6px 8px;font-size:12.5px}
+.steps.wb th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;padding:0 0 6px;border-bottom:1px solid var(--line)}
+.steps.wb td{padding:5px 6px 5px 0}
+.steps.wb td.r{min-width:92px}
+.steps.wb tr.b td{color:var(--text)}
+.steps.wb tr.hl td{color:var(--brand);background:linear-gradient(90deg,transparent,rgba(13,148,136,.08))}
+.steps.wb tr.mut td{color:var(--muted);font-size:11.5px;border-bottom:0}
+.steps td.neg{color:var(--bad)}
+tr.click{cursor:pointer}tr.click:hover td{background:rgba(13,148,136,.05)}
+
+</style>
+</head>
+<body>
+<div class="lock" id="lock">
+  <div class="lock-card" id="lockCard">
+    <div class="logo">TR</div>
+    <h1>GMK <span>TRACES Report</span></h1>
+    <p>Trades for CGT Estimate · enter your 4-digit PIN</p>
+    <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+    <div class="keypad" id="keypad"></div>
+    <div class="lock-msg" id="lockMsg"></div>
+    <div class="lock-foot"><span data-icon="lock" data-size="12"></span> Encrypted · Authorised GMK team members only</div>
+  </div>
+</div>
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand" data-act="home" title="Home">
+        <div class="logo">TR</div>
+        <div><div class="brand-t">GMK <span>TRACES Report</span></div><div class="brand-s">Sale trades · notional · tax liability → CGT per trade → XML</div></div>
+      </div>
+      <div class="crumb" id="crumb"></div>
+      <div class="top-actions">
+        <button class="btn ghost sm" data-act="go-master" title="Fund code, BLK FUND, portfolio, post-as account, person"><span data-icon="layers" data-size="15"></span><span class="t">Fund master</span></button>
+        <button class="btn soft sm" data-act="go-settings" title="Rates and set-off"><span data-icon="settings" data-size="15"></span><span class="t">Tax settings</span></button>
+        <button class="sync" id="sync" data-act="settings" title="Sync status"><span class="d"></span><span class="t">On this device</span></button>
+        <button class="icon-btn" data-act="refresh" title="Get latest from team"><span data-icon="refresh" data-size="17"></span></button>
+        <button class="icon-btn" data-act="settings" title="Settings"><span data-icon="user" data-size="17"></span></button>
+        <button class="icon-btn" data-act="lock" title="Lock"><span data-icon="logout" data-size="17"></span></button>
+      </div>
+    </div>
+  </header>
+  <main class="page" id="page"></main>
+</div>
+<input type="file" id="upFile" accept=".xml" multiple class="hidden">
+<div class="scrim" id="scrim" data-act="close-drawer"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="modal-wrap" id="modalWrap"><div class="modal" id="modal"></div></div>
+<div class="toasts" id="toasts"></div>
+<script>
+const IC = {
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  settings:'<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+  pencil:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>',
+  chevU:'<path d="m18 15-6-6-6 6"/>',
+  chevD:'<path d="m6 9 6 6 6-6"/>',
+  arrowR:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowL:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  bank:'<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+  layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  alert:'<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  sheet:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  compare:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>',
+  calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  back:'<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
+};
+const ic = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;
+function paintIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = ic(el.dataset.icon, +el.dataset.size || 18); }); }
+
+/* =====================================================================
+   GMK TRACES REPORT — Trades for CGT Estimate
+   Sale file (BLK) + each fund's notional statement and tax liability report
+   → realised CGT per sale trade → one Interface 314 Plus XML for BlackRock
+   Same team PIN and team sync as GMK CGT Estimate / WorkBoard (own data file).
+   ===================================================================== */
+const CONFIG = {
+  // Same team PIN as GMK WorkBoard, Basket Calculator and CGT Estimate: SHA-256 of "gmk-workboard:" + PIN
+  pinHash: 'd7837ec786cd9e72ed8e0c3fae769aa7f84fb5ba57f6db930d1ececa875235e8',
+  maxAttempts: 5,
+  autoLockMinutes: 15,
+  // Same team key as CGT Estimate (opened with the team PIN). TRACES keeps its own file in that repo:
+  teamKey: 'WB1.eyJzIjoiYlhTZ2dqdHVDRy93bStTQ2d1aUpDQT09IiwiaSI6Ii9aaTZBc2xVRFJpVkU0MTgiLCJjIjoieGZzY3poWUNDS1NwL3BWVzB5ai9TdUJPOVdXVXVmNlBVRnJrYlUvc0ZNRld5cVFHNmpIZEhWTVFZZkNSZHJiZ2Z1NDlFMW9BZlh6bE5MWi8xTjE0SFlVZUFPZWV6bUxpOGZtZ2pNbHVQOGFDbFV5ODQweDBkLy9tSTlMSkNYQWdJOWRCUm1lVzV3OGhmZzJxRHY3aTZnVzlkVzUreUtRUGdYUnhwM2RkTWZkTEtQRE01SzNnQ2pYNGIwZi9ZdHEwWlFzVjQ5aEtTbFV0dGlBc2czaE53VEhQamRvamhvaktGRDBDRmhVVWNoM0Z2K0x0alJCQk84TTFXUT09In0=',
+  github: { owner: '', repo: 'cgt-data', branch: 'main', path: 'traces-data.json' },
+  dataPath: 'traces-data.json',      // always used, whatever path the team key carries
+  pollSeconds: 45,
+  keepDays: 7,
+  fas: [
+    { id: 'SSB', name: 'State Street', short: 'SSB', sub: 'Fund accountant · SSB funds', icon: 'bank',
+      g: 'linear-gradient(135deg,#f0fdf9 0%,#c9f1e4 40%,#8fdcc6 75%,#4fbfa3 100%)', gs: 'rgba(13,148,136,.28)',
+      on: '#053b33', mute: 'rgba(5,59,51,.7)', glass: 'rgba(255,255,255,.6)', trk: 'rgba(5,90,78,.14)',
+      gb: 'linear-gradient(135deg,#065f52 0%,#0d9488 55%,#2dd4bf 100%)' },
+    { id: 'BNY', name: 'BNY', short: 'BNY', sub: 'Fund accountant · BNY funds', icon: 'bank',
+      g: 'linear-gradient(135deg,#fffbeb 0%,#fde8b8 40%,#f9c879 75%,#f2a541 100%)', gs: 'rgba(217,119,6,.28)',
+      on: '#4a2506', mute: 'rgba(74,37,6,.7)', glass: 'rgba(255,255,255,.6)', trk: 'rgba(120,60,10,.14)',
+      gb: 'linear-gradient(135deg,#9a3412 0%,#d97706 55%,#f59e0b 100%)' }
+  ]
+};
+/* Fund master seed (equity funds of the CGT Estimate master). code = fund accounting code = "Investor ID" on the notional / tax liability report.
+   aladdin = BLK FUND number on the sale file; portfolio = PORTFOLIOS_PORTFOLIO_NAME; postAs = EXTERNAL_ACCOUNT_ID in the XML. */
+const SEED = [
+  ['SSB','EGA0','ISHARES AGRIBUSINESS UCITS ETF'],['SSB','EGCK','ISHARES EMERGING MARKETS EQUITY ENHANCED ACTIVE UCITS ETF'],['SSB','EGCV','ISHARES MSCI EM SMALL CAP UCITS ETF'],
+  ['SSB','EGDW','ISHARES MSCI EM UCITS ETF'],['SSB','EGEK','ISHARES ASIA EX JAPAN EQUITY ENHANCED ACTIVE UCITS ETF'],['SSB','EGJS','ISHARES MSCI EM EXCHINA UCITS ETF'],
+  ['SSB','EGK9','ISHARES EM DIVIDEND UCITS ETF'],['SSB','EGMG','ISHARES EDGE MSCI EM MINIMUM VOLATILITY UCITS ETF'],['SSB','EGPO','ISHARES MSCI EM CONSUMER GROWTH UCITS ETF'],
+  ['SSB','EGR7','ISHARES MSCI EM SRI UCITS ETF'],['SSB','EGR9','ISHARES AGEING POPULATION UCITS ETF'],['SSB','EGRY','ISHARES MSCI INDIA UCITS ETF'],
+  ['SSB','EGSJ','ISHARES DIGITALISATION UCITS ETF'],['SSB','EGSN','ISHARES AUTOMATION  ROBOTICS UCITS ETF'],['SSB','EGUH','ISHARES INCLUSION AND DIVERSITY UCITS ETF'],
+  ['SSB','EGV0','ISHARES EDGE MSCI EM VALUE FACTOR UCITS ETF'],['SSB','EGW2','ISHARES MSCI EM CTB ENHANCED ESG UCITS ETF'],['SSB','EGWD','ISHARES DIGITAL SECURITY UCITS ETF'],
+  ['SSB','EGWH','ISHARES MSCI EM IMI SCREENED UCITS ETF'],['SSB','EGWN','ISHARES MSCI ACWI SRI UCITS ETF'],['SSB','EGX3','ISHARES MSCI GLOBAL SEMICONDUCTORS UCITS ETF'],
+  ['SSB','EGZQ','ISHARES MSCI GLOBAL TELECOMMUNICATION SERVICES UCITS ETF'],['SSB','EIBU','ISHARES MSCI ACWI SCREENED UCITS ETF'],
+  ['BNY','827998','ISHARES MSCI EM UCITS ETF USD'],['BNY','828135','ISHARES MSCI BRAZIL UCITS ETF'],['BNY','366663','ISHARES MSCI EM ASIA UCITS ETF'],
+  ['BNY','827904','ISHARES DOW JONES GLOBAL LEADERS SCREENED UCITS ETF'],['BNY','827894','ISHARES MSCI EM LATIN AMERICA UCITS ETF'],['BNY','827845','ISHARES MSCI EM ISLAMIC UCITS ETF'],
+  ['BNY','1011809','ISHARES FTSE ALLWORLD UCITS ETF'],['BNY','1011821','ISHARES ASIA PACIFIC AC EX JAPAN DOMESTIC FOCUS UCITS ETF'],['BNY','1011822','ISHARES ASIA PACIFIC AC EX JAPAN FOREIGN FOCUS UCITS ETF'],
+  ['BNY','827832','ISHARES GLOBAL INFRASTRUCTURE UCITS ETF'],['BNY','827897','ISHARES GLOBAL TIMBER AND FORESTRY UCITS ETF'],
+  ['BNY','827835','ISHARES GLOBAL CLEAN ENERGY TRANSITION UCITS ETF','37094','ISCNRGTTL','837835'],
+  ['BNY','827806','ISHARES GLOBAL WATER UCITS ETF'],['BNY','828323','ISHARES CORE MSCI EM IMI UCITS ETF']
+];
+const DEF_SET = { createSrc: 'input', basis: 'gross', brRate: 15, inSt: 21.84, inLt: 13.65, ltMonths: 12 };
+/* ===== COLUMN MAPPING (editable in Fund master → Column mapping; team-wide) =====
+   Each entry: [key, what is read, used for, default heading(s)]. Several headings can be given, separated by | — the first one found is used. */
+const MAPDEF = {
+  sale: { title: 'Sale file · BLK trade extract (XML tag names)', items: [
+    ['trade', 'One trade record', 'Each trade', 'TRADE'],
+    ['fund', 'Fund (BLK FUND)', 'Links trade → fund (Fund master)', 'FUND'],
+    ['portfolio', 'Portfolio name', 'PORTFOLIO in output', 'PORTFOLIOS_PORTFOLIO_NAME'],
+    ['invnum', 'Trade number INVNUM', 'Primary key → INVNUM in output', 'INVNUM'],
+    ['tranType', 'Transaction type', 'Only sells are used', 'TRAN_TYPE'],
+    ['sellValue', '… value meaning a sale', '', 'SELL'],
+    ['secGroup', 'Security group', 'Only equity is used', 'SM_SEC_GROUP'],
+    ['equityValue', '… value meaning equity', '', 'EQUITY'],
+    ['sedol', 'SEDOL', 'Security match (1st)', 'SEDOL'],
+    ['cusip', 'CUSIP', 'Security match (2nd) · CUSIP in output', 'CUSIP'],
+    ['isin', 'ISIN', 'Security match (3rd)', 'ISIN'],
+    ['ticker', 'Ticker', 'Display', 'TICKER'],
+    ['desc', 'Security name', 'Display', 'DESC_INSTMT'],
+    ['currency', 'Trade currency', 'Country · CURRENCY in output', 'TRD_CURRENCY|SM_CURRENCY'],
+    ['brValue', '… currency meaning Brazil', '', 'BRL'],
+    ['inValue', '… currency meaning India', '', 'INR'],
+    ['qty', 'Quantity sold', 'Cost of sale (negative for sells; sign ignored)', 'TRD_TD_PAR|TRD_ORIG_FACE'],
+    ['price', 'Trade price', 'Display', 'TRD_PRICE'],
+    ['principal', 'Sale value', 'Gain and tax allocation', 'TRD_PRINCIPAL'],
+    ['fee', 'Trade fees', 'Only if sale value basis = net', 'TRD_OTHER_FEE'],
+    ['tradeDate', 'Trade date', 'Holding period · TRADE_DATE in output', 'TRD_TRADE_DATE'],
+    ['settleDate', 'Settlement date', 'SETTLE_DATE in output', 'TRD_SETTLE_DATE'],
+    ['execTime', 'Execution time', 'Working only', 'EXECUTION_TIME'],
+    ['fx', 'Exchange rate', 'Working only (CGT stays in local currency)', 'TRD_EXCHANGE_RATE'],
+    ['extAcct', 'External account', 'Default for "Post as"', 'TRD_EXTERNAL_ACCOUNT_ID'],
+    ['extId', 'External id block', 'ETF order id', 'TRD_EXTID'],
+    ['extType', '… id type tag', '', 'TYPE'],
+    ['espValue', '… type meaning ETF order', '', 'ESP'],
+    ['extId1', '… ID1 tag', 'EXTERNAL_ID1 in output', 'ID1'],
+    ['extId2', '… ID2 tag (ETF order id)', 'EXTERNAL_ID2 in output', 'ID2'] ] },
+  reports: { title: 'Which report is which (the "ReportName :" line inside the file, case ignored; the file name is checked too)', items: [
+    ['repLabel', 'Report name line', 'Tells the tool which report the file is', 'ReportName'],
+    ['inNotional', 'India notional', 'Holdings by lot · FIFO', 'Notional GainLoss'],
+    ['brNotional', 'Brazil notional', 'Holdings · WAC', 'Global Market Notional GainLoss'],
+    ['inTax', 'India tax report', 'Loss pools · realised so far · rates', 'CLASSWISE INDIA ESTIMATED TAX'],
+    ['brTax', 'Brazil tax report', 'Loss pool · realised so far', 'GLOBAL MARKET ESTIMATED TAX'],
+    ['inRealised', 'India realised (reference only)', 'Accepted, not needed for the calculation', 'Scrip Wise GainLoss'],
+    ['brRealised', 'Brazil realised (reference only)', 'Accepted, not needed for the calculation', 'GM Weighted Average Realised P/L'] ] },
+  notional: { title: 'Notional statement (column headings) — the header row is the row that has the quantity and cost headings', items: [
+    ['invLabel', 'Investor ID line', 'Links file → fund (Fund code)', 'Investor ID'],
+    ['nameLabel', 'Investor name line', 'Display', 'Investor Name'],
+    ['fyLabel', 'Financial year line', 'Display', 'Financial Year'],
+    ['sedol', 'Scrip ID (Brazil: SEDOL · India: exchange code)', 'Security match (SEDOL / CUSIP)', 'Scrip ID'],
+    ['isin', 'ISIN column', 'Security match · country (BR / IN)', 'ISIN No|ISIN|Scrip Name'],
+    ['name', 'Security name column', 'Realised report', 'Scrip Name'],
+    ['demat', 'Demat ID column (India)', 'Realised report', 'Demat ID'],
+    ['qty', 'Quantity column', 'Holding', 'Quantity|Qty'],
+    ['cost', 'Total cost column', 'WAC / FIFO cost', 'Amount|Cost|Total Cost|Book Cost'],
+    ['date', 'Purchase date column (India)', 'FIFO order and short / long term', 'Purchase Date|Acquisition Date|Buy Date'],
+    ['fmv', '31/01/2018 rate column (India)', 'Grandfathering of pre-Feb-2018 lots', '31/01/2018 Rate'],
+    ['skip', 'Rows to skip (first cell)', 'Group and total rows', 'DEFAULT|TOTAL'] ] },
+  tax: { title: 'Tax report (column headings — matched as "contains", case and extra spaces ignored)', items: [
+    ['invLabel', 'Investor ID line', 'Links file → fund (Fund code)', 'Investor ID'],
+    ['fyLabel', 'Financial year line', 'Display', 'Financial Year'],
+    ['hdrLabel', 'Header row starts with', 'Finds the table', 'Investor ID'],
+    ['inYtdSt', 'India · realised STCG so far', 'Cumulative short term before today', 'Realized Short Term Capital Gains'],
+    ['inYtdLt', 'India · realised LTCG so far', 'Cumulative long term before today', 'Realized Long Term Capital Gains'],
+    ['inPoolSt', 'India · accumulated STCL', 'Short-term loss pool (b/f + current year)', 'set off accumulated short term capital losses'],
+    ['inPoolLt', 'India · accumulated LTCL', 'Long-term loss pool (b/f + current year)', 'set off of accumulated long term capital losses'],
+    ['inStRate', 'India · STCG rate %', 'Rate incl. surcharge and cess', 'Tax Rate on Short Term'],
+    ['inLtRate', 'India · LTCG rate %', 'Rate incl. surcharge and cess', 'Tax Rate on Long Term'],
+    ['brYtd', 'Brazil · realised gain so far (month)', 'Cumulative before today', 'Taxable Realised Capital gain on Equity'],
+    ['brPool', 'Brazil · accumulated realised loss', 'Loss pool', 'set off accumulated realised capital losses on Equity'] ] }
+};
+/* ===== OUTPUT TAGS (Interface 314 Plus · CF_TRANSACTION), in order. src: tag = copy an input tag of the sale trade · fixed = fixed text ·
+   cgt = CGT allocated to the trade · postAs = Fund master "Post as" · esp = CASHFLOW_EXTERNAL_ID block (ID1, ID2, TYPE from the ESP id; left out when the trade has none) */
+const OUTDEF = [['CURRENCY', 'tag', 'TRD_CURRENCY'], ['CUSIP', 'tag', 'CUSIP'], ['PORTFOLIO', 'tag', 'PORTFOLIOS_PORTFOLIO_NAME'], ['SETTLE_DATE', 'tag', 'TRD_SETTLE_DATE'],
+  ['SUB_TRAN_TYPE', 'fixed', 'CAP_GAINS'], ['TRADE_DATE', 'tag', 'TRD_TRADE_DATE'], ['TRAN_TYPE', 'fixed', 'MISC'], ['PRINCIPAL', 'cgt', ''], ['INVNUM', 'tag', 'INVNUM'],
+  ['CASHFLOW_EXTERNAL_ID', 'esp', ''], ['EXTERNAL_ACCOUNT_ID', 'postAs', '']];
+const OUTSRC = { tag: 'Input tag (sale file)', fixed: 'Fixed value', cgt: 'CGT allocated (calculated)', postAs: 'Fund master · Post as', esp: 'ETF order id block (ESP: ID1, ID2, TYPE)' };
+const defOut = () => OUTDEF.map(([tag, src, val]) => ({ tag, src, val, on: true }));
+const TAG_RE = /^[A-Za-z_][A-Za-z0-9_.-]{0,60}$/;
+function cleanOut(o) { if (!Array.isArray(o) || !o.length) return defOut(); const r = o.filter(x => x && typeof x === 'object' && TAG_RE.test(String(x.tag || '')) && OUTSRC[x.src]).slice(0, 60).map(x => ({ tag: String(x.tag), src: x.src, val: clean(x.val, 120), on: x.on !== false })); return r.length ? r : defOut(); }
+const defMap = () => { const o = {}; Object.entries(MAPDEF).forEach(([g, d]) => { o[g] = {}; d.items.forEach(([k, , , v]) => o[g][k] = v); }); return o; };
+/* saved headings still equal to an older default are upgraded to the current default (otherwise an old saved mapping hides new formats) */
+const OLDDEF = { notional: { sedol: ['Scrip ID'], isin: ['Scrip Name|ISIN'], cost: ['Cost|Total Cost|Book Cost'], date: ['Acquisition Date|Purchase Date|Buy Date|Date'] } };
+function cleanMap(m) { const o = defMap(); if (m && typeof m === 'object') Object.keys(o).forEach(g => Object.keys(o[g]).forEach(k => { const v = m[g] && m[g][k]; if (typeof v === 'string' && v.trim() && !((OLDDEF[g] || {})[k] || []).some(x => x.toLowerCase() === v.trim().toLowerCase())) o[g][k] = clean(v, 200); })); return o; }
+const alts = (g, k) => String((data.map || defMap())[g][k] || '').split('|').map(x => x.trim()).filter(Boolean);
+const altsU = (g, k) => alts(g, k).map(x => x.toUpperCase());
+const reOf = (g, k) => new RegExp(alts(g, k).map(x => x.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')).join('|') || '$^', 'i');
+const CTRY = { Brazil: { code: 'BR', method: 'WAC' }, India: { code: 'IN', method: 'FIFO' } };
+
+/* ===================== HELPERS ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const xesc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const clone = o => JSON.parse(JSON.stringify(o));
+const plural = (n, w, pl) => `${n} ${n === 1 ? w : (pl || w + 's')}`;
+const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max);
+const safeId = v => /^[A-Za-z0-9_-]{1,40}$/.test(String(v || '')) ? String(v) : uid();
+const up = s => String(s ?? '').trim().toUpperCase();
+const sameId = (a, b) => !!up(a) && up(a).replace(/^0+(?=.)/, '') === up(b).replace(/^0+(?=.)/, '');
+const K = { salt: 'traces.salt', data: 'traces.data', teamKey: 'traces.teamKey', name: 'traces.name', fail: 'traces.fail' };
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Too much data to save in this browser — remove older days\u2019 files (Remove today\u2019s files) and upload again', true); } };
+const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayKey = () => isoD(new Date());
+let DAY = todayKey();
+const longDate = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const f2 = n => (n < 0 ? '(' : '') + Math.abs(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (n < 0 ? ')' : '');
+const f4 = n => (n || 0).toLocaleString('en-IN', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const fq = n => (n || 0).toLocaleString('en-IN', { maximumFractionDigits: 4 });
+const pct = n => (n * 100).toFixed(2) + '%';
+const num = s => { if (s == null || s === '') return NaN; let t = String(s).replace(/,/g, '').trim(); let neg = false; if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); } const v = parseFloat(t); return neg ? -v : v; };
+const faMeta = id => CONFIG.fas.find(x => x.id === id) || CONFIG.fas[0];
+const faStyle = id => { const t = faMeta(id); return `--g:${t.g};--gs:${t.gs};--on:${t.on};--mute:${t.mute};--glass:${t.glass};--trk:${t.trk};--gb:${t.gb}`; };
+const countryOfIsin = i => up(i).startsWith('BR') ? 'Brazil' : up(i).startsWith('IN') ? 'India' : 'Other';
+const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function mdy(s) { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s || ''); return m ? new Date(+m[3], +m[1] - 1, +m[2]) : null; }
+function anyDate(s) {
+  s = String(s || '').trim(); let m;
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return new Date(+m[1], +m[2] - 1, +m[3]);
+  if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s))) return new Date(+m[3], +m[2] - 1, +m[1]);      // dd/mm/yyyy
+  if ((m = /^(\d{1,2})[\s-]([A-Za-z]{3})[A-Za-z]*[\s-](\d{2,4})$/.exec(s)) && MON[m[2].toLowerCase()] != null) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, MON[m[2].toLowerCase()], +m[1]); }
+  if (/^\d{5}$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + (+s) * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+  return null;
+}
+const fromIso = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const dmy = d => d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '';
+const ymd = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+
+/* ===================== DATA =====================
+   data = { funds:[{id,fa,code,name,person,aladdin,portfolio,postAs}], settings:{...rates}, colors:{},
+            days:{ 'YYYY-MM-DD': { sale:{file,at,by,asof,create,trades:[...]}, fileDate,
+                                  uploads:{ CODE:{ notional:[{file,at,by,investorId,fy,hasDates,hold:[...]}], tax:{Brazil:{...},India:{...}} } },
+                                  over:{ 'CODE|Country':{cy,bf,cySt,cyLt,bfSt,bfLt} } } } } */
+function seedFunds() { return SEED.map(([fa, code, name, aladdin = '', portfolio = '', postAs = '']) => ({ id: uid(), fa, code, name, person: '', aladdin, portfolio, postAs })); }
+function emptyData() { return { version: 1, rev: uid(), updatedAt: new Date().toISOString(), funds: seedFunds(), days: {}, ledger: {}, colors: {}, settings: { ...DEF_SET }, map: defMap(), out: defOut() }; }
+const arr = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object');
+const nOr = (v, d) => Number.isFinite(+v) ? +v : d;
+function cleanSet(s) { s = s && typeof s === 'object' ? s : {}; const o = { ...DEF_SET }; Object.keys(DEF_SET).forEach(k => { if (k === 'basis') o.basis = s.basis === 'net' ? 'net' : 'gross'; else if (k === 'createSrc') o.createSrc = s.createSrc === 'file' ? 'file' : 'input'; else o[k] = nOr(s[k], DEF_SET[k]); }); return o; }
+function cleanTrade(t) {
+  const esp = t.esp && typeof t.esp === 'object' ? { type: 'ESP', id1: clean(t.esp.id1, 80), id2: clean(t.esp.id2, 80) } : null;
+  const raw = {}; if (t.raw && typeof t.raw === 'object') Object.entries(t.raw).slice(0, 200).forEach(([k, v]) => { if (TAG_RE.test(k)) raw[k] = clean(v, 120); });
+  const o = { esp, orderId: esp ? esp.id2 : '', raw };
+  ['tranType', 'secGroup', 'fund', 'portfolio', 'invnum', 'ordNum', 'cusip', 'isin', 'sedol', 'ticker', 'desc', 'currency', 'country', 'tradeDate', 'settleDate', 'execTime', 'extAcct'].forEach(k => o[k] = clean(t[k], 120));
+  ['qty', 'price', 'principal', 'fee', 'fx'].forEach(k => o[k] = nOr(t[k], 0));
+  return o;
+}
+const cleanHold = h => ({ sedol: up(clean(h.sedol, 20)), isin: up(clean(h.isin, 20)), name: clean(h.name, 80), demat: clean(h.demat, 30), fmv: nOr(h.fmv, 0), qty: nOr(h.qty, 0), cost: nOr(h.cost, 0), date: /^\d{4}-\d{2}-\d{2}$/.test(h.date || '') ? h.date : '', dateRaw: clean(h.dateRaw, 30), country: CTRY[h.country] ? h.country : 'Other' });
+const cleanFound = f => { const o = {}; if (f && typeof f === 'object') Object.entries(f).slice(0, 60).forEach(([k, v]) => { o[clean(k, 30)] = clean(v, 80); }); return o; };
+const cleanMeta = u => ({ file: clean(u.file, 200), at: clean(u.at, 40), by: clean(u.by, 60), investorId: clean(u.investorId, 40), investorName: clean(u.investorName, 160), fy: clean(u.fy, 30) });
+const TAXN = ['ytdSt', 'ytdLt', 'ytd', 'poolSt', 'poolLt', 'pool', 'stRate', 'ltRate'];
+const OVN = ['ytdSt', 'ytdLt', 'ytd', 'poolSt', 'poolLt', 'pool', 'accrued'];
+function cleanLedger(l) { const o = {}; if (l && typeof l === 'object') Object.entries(l).slice(0, 2000).forEach(([k, v]) => { if (v && typeof v === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(v.day || '')) o[clean(k, 60)] = { day: v.day, period: clean(v.period, 20), prev: nOr(v.prev, 0), acc: nOr(v.acc, 0) }; }); return o; }
+function cleanDay(v) {
+  v = v && typeof v === 'object' ? v : {};
+  const sale = v.sale && typeof v.sale === 'object' ? { ...cleanMeta(v.sale), asof: clean(v.sale.asof, 20), create: clean(v.sale.create, 20), found: cleanFound(v.sale.found), tags: (Array.isArray(v.sale.tags) ? v.sale.tags : []).slice(0, 300).map(x => clean(x, 80)).filter(Boolean), trades: arr(v.sale.trades).slice(0, 20000).map(cleanTrade) } : null;
+  const uploads = {};
+  Object.entries(v.uploads && typeof v.uploads === 'object' ? v.uploads : {}).slice(0, 500).forEach(([k, u]) => {
+    if (!u || typeof u !== 'object') return;
+    const tax = {};
+    Object.entries(u.tax && typeof u.tax === 'object' ? u.tax : {}).forEach(([c, x]) => { if (CTRY[c] && x && typeof x === 'object') { const t = { ...cleanMeta(x), country: c, report: clean(x.report, 80), lines: (Array.isArray(x.lines) ? x.lines : []).slice(0, 40).map(l => clean(l, 200)), skipped: (Array.isArray(x.skipped) ? x.skipped : []).slice(0, 300).map(x => clean(x, 120)).filter(Boolean) }; TAXN.forEach(k => t[k] = nOr(x[k], 0)); tax[c] = t; } });
+    uploads[up(k).slice(0, 40)] = { notional: arr(u.notional).slice(0, 10).map(n => ({ ...cleanMeta(n), hasDates: !!n.hasDates, cols: cleanFound(n.cols), heads: (Array.isArray(n.heads) ? n.heads : []).slice(0, 300).map(x => clean(x, 80)).filter(Boolean), countries: (Array.isArray(n.countries) ? n.countries : []).filter(c => CTRY[c]), saleAt: clean(n.saleAt, 40), lotsAll: nOr(n.lotsAll, 0), hold: arr(n.hold).slice(0, 50000).map(cleanHold) })), tax };
+  });
+  const over = {};
+  Object.entries(v.over && typeof v.over === 'object' ? v.over : {}).slice(0, 1000).forEach(([k, o]) => { if (!o || typeof o !== 'object') return; const x = {}; OVN.forEach(p => { if (o[p] !== undefined && o[p] !== null && o[p] !== '' && Number.isFinite(+o[p])) x[p] = +o[p]; }); if (o.period === 'new' || o.period === 'same') x.period = o.period; over[clean(k, 60)] = x; });
+  return { sale, uploads, over, fileDate: /^\d{8}$/.test(v.fileDate || '') ? v.fileDate : '' };
+}
+function normalize(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.funds)) d = emptyData();
+  const days = {};
+  Object.keys(d.days && typeof d.days === 'object' ? d.days : {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-CONFIG.keepDays).forEach(k => days[k] = cleanDay(d.days[k]));
+  const out = { version: 1, rev: clean(d.rev, 40) || uid(), updatedAt: clean(d.updatedAt, 40) || new Date().toISOString(), updatedBy: clean(d.updatedBy, 60),
+    funds: arr(d.funds).slice(0, 500).map(f => ({ id: safeId(f.id), fa: CONFIG.fas.some(x => x.id === f.fa) ? f.fa : CONFIG.fas[0].id, code: clean(f.code, 40), name: clean(f.name, 160), person: clean(f.person, 60),
+      aladdin: clean(f.aladdin, 40), portfolio: clean(f.portfolio, 60), postAs: clean(f.postAs, 60), inSt: clean(f.inSt, 12), inLt: clean(f.inLt, 12) })),
+    days, ledger: cleanLedger(d.ledger), settings: cleanSet(d.settings), map: cleanMap(d.map), out: cleanOut(d.out) };
+  out.colors = assignColors(out, d.colors);
+  return out;
+}
+const PC = [['#fffcf0','#f3e3a6','#7a5b00','#e8c547'],['#f4f9ff','#c6def5','#0b4f8a','#5aa6e8'],['#f3fbf6','#bfe5cb','#14652f','#4fbf73'],['#fff5f7','#f4cbd4','#8a1c33','#ea7a93'],
+  ['#f8f5ff','#d9cdf7','#4b2a9b','#9b7be8'],['#fff8f1','#f5d5b5','#8a4300','#f0a35c'],['#f1fbfb','#bfe6e6','#0b5f5f','#3fb8b8'],['#f9fbef','#dce5b5','#55600b','#a9bb3e'],
+  ['#fdf5fd','#efcdf1','#7a1f82','#d176da'],['#fff5f5','#f6c7c7','#8a1c1c','#e86a6a'],['#f5f7ff','#cdd8f8','#1d3b9e','#6d8ff0'],['#f7f8fa','#d5dbe4','#334155','#94a3b8']];
+function assignColors(d, prev) {
+  const colors = {}, used = new Set(), people = [...new Set(d.funds.map(f => f.person).filter(Boolean))];
+  if (prev && typeof prev === 'object') people.forEach(n => { const i = prev[n]; if (Number.isInteger(i) && i >= 0 && i < PC.length && !used.has(i)) { colors[n] = i; used.add(i); } });
+  people.filter(n => colors[n] === undefined).sort().forEach(n => { let i = 0; while (used.has(i) && i < PC.length) i++; if (i >= PC.length) i = Object.keys(colors).length % PC.length; colors[n] = i; used.add(i); });
+  return colors;
+}
+const pStyle = p => { const i = p && data.colors ? data.colors[p] : undefined; if (i === undefined) return ''; const c = PC[i]; return `--pbg:${c[0]};--pbd:${c[1]};--ptx:${c[2]};--pac:${c[3]}`; };
+const FD = (d, id) => d.funds.find(x => x.id === id);
+const today = () => data.days[DAY] || { sale: null, uploads: {}, over: {}, fileDate: '' };
+const dayOf = (d, k) => (d.days[k] = d.days[k] || { sale: null, uploads: {}, over: {}, fileDate: '' });
+const fkey = f => up(f.code);
+const upOf = f => today().uploads[fkey(f)];
+const fundsOf = fa => data.funds.filter(f => f.fa === fa);
+const ordered = () => CONFIG.fas.flatMap(x => fundsOf(x.id));
+let data = normalize(null);
+
+/* ===================== READ FILES ===================== */
+function parseXml(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('not a valid XML file');
+  return doc;
+}
+function sheetRows(doc) {
+  return [...doc.getElementsByTagNameNS('*', 'Row')].map(r => {
+    const out = []; let col = 0;
+    [...r.getElementsByTagNameNS('*', 'Cell')].forEach(c => {
+      const idx = c.getAttributeNS('urn:schemas-microsoft-com:office:spreadsheet', 'Index') || c.getAttribute('ss:Index'); if (idx) col = +idx - 1;
+      const d = c.getElementsByTagNameNS('*', 'Data')[0]; out[col++] = d ? d.textContent.trim() : '';
+    });
+    for (let i = 0; i < out.length; i++) if (out[i] == null) out[i] = '';
+    return out;
+  });
+}
+function readMeta(rows) { const meta = {}; rows.forEach(r => { const m = /^([A-Za-z ]+?)\s*:\s*(.*)$/.exec(r[0] || ''); if (m && r.filter(Boolean).length === 1) meta[m[1].trim().toLowerCase()] = m[2].trim(); }); return meta; }
+const metaOf = (meta, g, k) => { for (const a of alts(g, k)) { const v = meta[a.toLowerCase()]; if (v !== undefined) return v; } return ''; };
+const nrm = x => String(x ?? '').toLowerCase().replace(/[_\s]+/g, ' ').trim();
+const firstCell = r => { const v = r.find(c => String(c || '').trim() !== ''); return v === undefined ? '' : String(v).trim(); };
+/* header row of a notional = the row that has the quantity heading and the cost heading */
+function notionalHeader(rows) { const q = altsU('notional', 'qty'), c = altsU('notional', 'cost'); return rows.findIndex(r => r.some(x => q.includes(up(x))) && r.some(x => c.includes(up(x)))); }
+const REPORTS = [['brNotional', 'notional', 'Brazil'], ['inNotional', 'notional', 'India'], ['inTax', 'tax', 'India'], ['brTax', 'tax', 'Brazil'], ['inRealised', 'realised', 'India'], ['brRealised', 'realised', 'Brazil']];
+/* which report: the ReportName line first, then the file name; longer names are checked first (Global Market Notional before Notional) */
+function reportKind(name, fileName) {
+  const list = REPORTS.flatMap(([k, kind, c]) => alts('reports', k).map(a => [nrm(a), kind, c, k])).sort((a, b) => b[0].length - a[0].length);
+  const n = nrm(name); if (n) { const hit = list.find(x => x[0] === n); if (hit) return hit; }
+  const an = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''), fn = an(fileName);
+  return list.find(x => an(x[0]).length > 4 && fn.includes(an(x[0]))) || null;
+}
+function classify(text, fileName) {
+  const doc = parseXml(text), root = doc.documentElement.nodeName;
+  if (root === 'CF_TRANSACTIONS') return ['output', null];
+  if ([...doc.getElementsByTagName(alts('sale', 'trade')[0] || 'TRADE')].length) return ['sale', doc];
+  const rows = sheetRows(doc), meta = readMeta(rows), rn = metaOf(meta, 'reports', 'repLabel');
+  const hit = reportKind(rn, fileName);
+  if (hit) return [hit[1], rows, hit[2], rn || hit[0]];
+  if (notionalHeader(rows) >= 0) return ['notional', rows, '', rn];
+  if (rows.some(r => up(r[0]) === up(alts('tax', 'hdrLabel')[0] || '') && r.filter(Boolean).length > 3)) return ['tax', rows, '', rn];
+  return ['unknown', null, '', rn];
+}
+/* fund id from the file name, e.g. ..._EGZQ.xml or ...__EGZQ.xml — used when the file has no Investor ID line */
+function fundFromName(fileName) { const toks = up(fileName).replace(/\.[A-Z]+$/, '').split(/[^A-Z0-9]+/).filter(Boolean); return data.funds.find(f => f.code && toks.some(t => sameId(t, f.code))) || null; }
+/* Sale file: BLK trade extract, read by tag name (column order does not matter); tag names come from Column mapping */
+function parseSale(doc) {
+  const root = doc.documentElement, M = k => alts('sale', k);
+  const g1 = (el, tag) => { const n = [...el.children].find(c => c.nodeName === tag); return n ? n.textContent.trim() : null; };
+  const found = {};
+  const g = (el, k) => { for (const tag of M(k)) { const v = g1(el, tag); if (v !== null && v !== '') { found[k] = found[k] || tag; return v; } } return ''; };
+  const val = k => altsU('sale', k);
+  const trades = [...doc.getElementsByTagName(M('trade')[0] || 'TRADE')].map(t => {
+    const extEls = [...t.getElementsByTagName(M('extId')[0] || 'TRD_EXTID')]; if (extEls.length) found.extId = found.extId || M('extId')[0];
+    const ext = extEls.map(e => ({ type: up(g(e, 'extType')), id1: g(e, 'extId1'), id2: g(e, 'extId2') }));
+    const esp = ext.find(e => val('espValue').includes(e.type)) || null;          // ETF order id = ID2 where TYPE = ESP
+    const cur = up(g(t, 'currency')), isin = up(g(t, 'isin'));
+    return cleanTrade({ tranType: val('sellValue').includes(up(g(t, 'tranType'))) ? 'SELL' : up(g(t, 'tranType')), secGroup: val('equityValue').includes(up(g(t, 'secGroup'))) ? 'EQUITY' : up(g(t, 'secGroup')),
+      fund: g(t, 'fund'), portfolio: g(t, 'portfolio'), invnum: g(t, 'invnum'), cusip: g(t, 'cusip'), isin, sedol: g(t, 'sedol'), ticker: g(t, 'ticker'), desc: g(t, 'desc'), currency: cur,
+      country: val('brValue').includes(cur) ? 'Brazil' : val('inValue').includes(cur) ? 'India' : countryOfIsin(isin),
+      qty: Math.abs(num(g(t, 'qty')) || 0), price: num(g(t, 'price')) || 0, principal: Math.abs(num(g(t, 'principal')) || 0), fee: Math.abs(num(g(t, 'fee')) || 0), fx: num(g(t, 'fx')) || 0,
+      tradeDate: g(t, 'tradeDate'), settleDate: g(t, 'settleDate'), execTime: g(t, 'execTime'), extAcct: g(t, 'extAcct'), esp,
+      raw: Object.fromEntries([...t.children].filter(c => !c.children.length).map(c => [c.nodeName, c.textContent.trim()])) });
+  });
+  if (!trades.length) throw new Error(`no ${M('trade')[0] || 'TRADE'} records in the file`);
+  const tags = [...new Set([...doc.getElementsByTagName(M('trade')[0] || 'TRADE')].flatMap(t => [...t.children].map(c => c.nodeName)))];
+  ['fund', 'invnum', 'tranType', 'secGroup', 'qty', 'principal', 'tradeDate'].forEach(k => { if (!found[k]) throw new Error(`"${MAPDEF.sale.items.find(i => i[0] === k)[1]}" not found — tag ${M(k).join(' / ')} is not in the file (check Column mapping)`); });
+  return { asof: root.getAttribute('ASOF_DATE') || '', create: root.getAttribute('CREATE_DATE') || '', trades, found, tags };
+}
+/* Notional statement: columns found by heading (Column mapping); rows whose first cell is DEFAULT / TOTAL are skipped. India needs the purchase-date column. */
+function parseNotional(rows) {
+  const meta = readMeta(rows), hi = notionalHeader(rows);
+  if (hi < 0) throw new Error(`no header row with "${alts('notional', 'qty').join(' / ')}" and "${alts('notional', 'cost').join(' / ')}" (check Column mapping)`);
+  const H = rows[hi].map(h => up(h)), cols = {};
+  const col = k => { for (const a of altsU('notional', k)) { const j = H.indexOf(a); if (j >= 0) { cols[k] = rows[hi][j]; return j; } } return -1; };
+  const c = { id: col('sedol'), isin: col('isin'), name: col('name'), demat: col('demat'), qty: col('qty'), cost: col('cost'), date: col('date'), fmv: col('fmv') };
+  if (c.id < 0 && c.isin < 0) throw new Error(`no security column: ${alts('notional', 'sedol').concat(alts('notional', 'isin')).join(' / ')} (check Column mapping)`);
+  const skip = altsU('notional', 'skip'), hold = [];
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i], f0 = up(firstCell(r));
+    if (!f0 || skip.some(w => f0 === w || f0.startsWith(w + ' ') || f0.startsWith(w + ':')) || r.some(x => /^\s*TOTAL\s*:/i.test(x || ''))) continue;
+    const id = c.id >= 0 ? (r[c.id] || '').trim() : '', isin = c.isin >= 0 ? up(r[c.isin]) : '';
+    if (!id && !isin) continue;
+    const qty = num(r[c.qty]), cost = num(r[c.cost]); if (!isFinite(qty)) continue;
+    const d = c.date >= 0 ? anyDate(r[c.date]) : null;
+    hold.push(cleanHold({ sedol: id, isin, name: c.name >= 0 ? r[c.name] : '', demat: c.demat >= 0 ? r[c.demat] : '', fmv: c.fmv >= 0 ? num(r[c.fmv]) || 0 : 0, qty, cost: isFinite(cost) ? cost : 0, date: d ? isoD(d) : '', dateRaw: c.date >= 0 ? r[c.date] : '', country: countryOfIsin(isin) }));
+  }
+  if (!hold.length) throw new Error('no holding rows');
+  return { investorId: metaOf(meta, 'notional', 'invLabel'), investorName: metaOf(meta, 'notional', 'nameLabel'), fy: metaOf(meta, 'notional', 'fyLabel'), hasDates: c.date >= 0, cols, heads: rows[hi].map(h => String(h).trim()).filter(Boolean), hold, countries: [...new Set(hold.map(h => h.country))].filter(x => CTRY[x]) };
+}
+/* Tax report (column style): header row starts with "Investor ID"; the fund's row(s) below it. Columns found by heading ("contains").
+   India: realised STCG / LTCG so far, accumulated STCL / LTCL (b/f + current year), rates. Brazil: realised gain so far, accumulated loss. */
+const TAXCOLS = { India: ['inYtdSt', 'inYtdLt', 'inPoolSt', 'inPoolLt', 'inStRate', 'inLtRate'], Brazil: ['brYtd', 'brPool'] };
+const TAXFIELD = { inYtdSt: 'ytdSt', inYtdLt: 'ytdLt', inPoolSt: 'poolSt', inPoolLt: 'poolLt', inStRate: 'stRate', inLtRate: 'ltRate', brYtd: 'ytd', brPool: 'pool' };
+function parseTax(rows, country) {
+  const meta = readMeta(rows), H0 = up(alts('tax', 'hdrLabel')[0] || 'Investor ID');
+  const hi = rows.findIndex(r => up(r[0]) === H0 && r.filter(Boolean).length > 3);
+  if (hi < 0) throw new Error(`no header row starting with "${alts('tax', 'hdrLabel').join(' / ')}" (check Column mapping)`);
+  const H = rows[hi].map(h => nrm(h)), find = k => { const a = alts('tax', k).map(nrm); let j = H.findIndex(h => a.includes(h)); if (j < 0) j = H.findIndex(h => a.some(x => x && h.includes(x))); return j; };
+  if (!country) country = find('brPool') >= 0 ? 'Brazil' : find('inPoolSt') >= 0 || find('inPoolLt') >= 0 ? 'India' : '';
+  if (!country) throw new Error('cannot tell Brazil or India — loss columns not found (check Column mapping)');
+  const data_ = rows.slice(hi + 1).filter(r => (r[0] || '').trim() && !/TOTAL/i.test(r.join(' ')));
+  if (!data_.length) throw new Error('no fund row under the header');
+  const out = { investorId: metaOf(meta, 'tax', 'invLabel') || (data_[0][0] || '').trim(), investorName: meta['investor name'] || data_[0][1] || '', fy: metaOf(meta, 'tax', 'fyLabel'), country, lines: [], skipped: [] };
+  TAXN.forEach(k => out[k] = 0);
+  const used = new Set(), miss = [];
+  TAXCOLS[country].forEach(k => {
+    const j = find(k); if (j < 0) { if (!/Rate|Ytd/.test(k)) miss.push(alts('tax', k).join(' / ')); return; }
+    used.add(j); let v = data_.reduce((a, r) => a + (num(r[j]) || 0), 0); if (/Rate/.test(k)) v = num(data_[0][j]) || 0;
+    if (/Pool/.test(k)) v = Math.abs(v);
+    out[TAXFIELD[k]] = v; out.lines.push(`${rows[hi][j]}: ${data_.map(r => r[j]).join(' + ')}`);
+  });
+  if (miss.length) throw new Error(`column not found: ${miss.join(', ')} (check Column mapping)`);
+  out.skipped = rows[hi].map((h, j) => j > 1 && !used.has(j) ? String(h).trim() : '').filter(Boolean);
+  return out;
+}
+
+/* ===================== UPLOADS ===================== */
+async function handleUploads(files, fundId) {
+  const by = localStorage.getItem(K.name) || '', at = new Date().toISOString(), results = [];
+  const out = (file, st, msg) => results.push({ file: file.name, st, msg });
+  for (const file of files) {
+    let kind, x, rc = '', rn = '';
+    try { if (file.size > 40e6) throw new Error('file is larger than 40 MB'); [kind, x, rc, rn] = classify(await file.text(), file.name); }
+    catch (e) { out(file, 'x', `could not read the file (${e.message})`); continue; }
+    try {
+      if (kind === 'sale') {
+        const s = parseSale(x), d0 = mdy(s.trades[0].tradeDate); if (d0) d0.setDate(d0.getDate() + 1);
+        s.trades.forEach(t => { if (!inScope(t)) t.raw = {}; });
+        commit(d => { const day = dayOf(d, DAY); day.sale = { file: file.name, at, by, asof: s.asof, create: s.create, trades: s.trades, found: s.found, tags: s.tags }; if (d0) day.fileDate = ymd(d0); });
+        const sells = s.trades.filter(inScope), funds = [...new Set(sells.map(t => t.fund))], unk = funds.filter(fu => !fundOfTrade(sells.find(t => t.fund === fu)));
+        out(file, unk.length ? 'w' : 'ok', `sale file · ${s.trades.length} trades · ${sells.length} equity sells (BR/IN) · ${plural(funds.length, 'fund')}${unk.length ? ` · FUND ${unk.join(', ')} not in the Fund master — add the BLK FUND there` : ''}`);
+        continue;
+      }
+      if (kind === 'output') { out(file, 'x', 'this is an output (CF_TRANSACTIONS) file, not an input'); continue; }
+      if (kind === 'unknown') { out(file, 'x', `not recognised${rn ? ` — report "${rn}" is not in Column mapping → Which report is which` : ' as a sale file, notional or tax report'}`); continue; }
+      if (kind === 'realised') { out(file, 'ok', `${rn} · ${rc} realised report — reference only, not needed for the calculation (not saved). The tool makes its own realised report for today's trades.`); continue; }
+      const p = kind === 'notional' ? parseNotional(x) : parseTax(x, rc);
+      if (!p.investorId) { const g = fundFromName(file.name); if (g) p.investorId = g.code; }
+      let f = data.funds.find(ff => sameId(ff.code, p.investorId));
+      if (fundId) { const g = FD(data, fundId); if (p.investorId && !sameId(g.code, p.investorId)) { out(file, 'x', `aborted — Investor ID ${p.investorId} in the file is not fund ${g.code}`); continue; } f = g; }
+      if (!f) { out(file, 'x', `aborted — Investor ID ${p.investorId || '(blank)'} is not in the Fund master (Fund code)`); continue; }
+      const code = fkey(f);
+      if (kind === 'notional') {
+        /* keep only the lots of securities this fund sells today (SEDOL / CUSIP / ISIN) — the browser cannot store whole lot-wise notionals */
+        const sl = today().sale;
+        if (!sl) { out(file, 'x', 'upload today\u2019s sale file first — the notional is cut down to the securities sold today, so the tool needs the sale file before it'); continue; }
+        const keys = new Set(); sl.trades.filter(t => inScope(t) && fundOfTrade(t) === f).forEach(t => [t.sedol, t.cusip, t.isin].forEach(v => { if (up(v)) keys.add(up(v)); }));
+        if (!keys.size) { out(file, 'w', `→ ${f.code} · no equity sells for this fund in today's sale file — notional not saved`); continue; }
+        const lotsAll = p.hold.length; p.hold = p.hold.filter(h => keys.has(up(h.sedol)) || keys.has(up(h.isin)));
+        commit(d => { const day = dayOf(d, DAY), u = (day.uploads[code] = day.uploads[code] || { notional: [], tax: {} });
+          const keepC = new Set(p.countries); u.notional = u.notional.filter(n => n.file !== file.name && !n.countries.some(c => keepC.has(c)));
+          u.notional.push({ file: file.name, at, by, investorId: p.investorId, investorName: p.investorName, fy: p.fy, hasDates: p.hasDates, cols: p.cols, heads: p.heads, countries: p.countries, saleAt: sl.at, lotsAll, hold: p.hold }); });
+        const noDate = p.countries.includes('India') && !p.hasDates;
+        out(file, noDate ? 'w' : 'ok', `→ ${f.code} · ${rn || 'notional'} · ${p.hold.length} of ${lotsAll} lots kept (securities sold today) · ${p.countries.join(' + ') || 'no BR/IN ISINs'}${noDate ? ' · no acquisition-date column: India FIFO cannot run' : ''}`);
+      } else {
+        let c = p.country;
+        if (!c) { const cs = sellCountries(f); if (cs.length === 1) c = cs[0]; }
+        if (!c) { out(file, 'x', `aborted — the report does not say Brazil or India, and fund ${f.code} has sells in ${sellCountries(f).join(' and ') || 'no country'} today`); continue; }
+        commit(d => { const day = dayOf(d, DAY), u = (day.uploads[code] = day.uploads[code] || { notional: [], tax: {} });
+          const t = { file: file.name, at, by, investorId: p.investorId, investorName: p.investorName, fy: p.fy, country: c, report: rn, lines: p.lines, skipped: p.skipped }; TAXN.forEach(k => t[k] = p[k]); u.tax[c] = t; });
+        out(file, 'ok', `→ ${f.code} · ${rn || 'tax report'} · ${c} · ${c === 'India' ? `STCL pool ${f2(p.poolSt)} · LTCL pool ${f2(p.poolLt)}${p.stRate ? ` · rates ${p.stRate}% / ${p.ltRate}%` : ''}` : `loss pool ${f2(p.pool)} · realised so far ${f2(p.ytd)}`}`);
+      }
+    } catch (e) { out(file, 'x', `${kind === 'notional' ? 'notional' : kind === 'tax' ? 'tax liability report' : 'sale file'}: ${e.message}`); }
+  }
+  render(); showResults(results);
+}
+function showResults(results) {
+  if (!results.length) return;
+  const n = s => results.filter(r => r.st === s).length;
+  if (results.length === 1 && results[0].st === 'ok') { toast(`${results[0].file} ${results[0].msg}`); return; }
+  openModal(`<div class="mh"><div class="m-ic" style="${n('x') ? 'background:linear-gradient(135deg,#fb7185,#c81e1e)' : ''}">${ic(n('x') ? 'alert' : 'check', 18)}</div><div><h3>Upload results</h3><p>${plural(results.length, 'file')} · <b style="color:var(--ok)">${n('ok')} loaded</b>${n('w') ? ` · <b style="color:var(--warn)">${n('w')} with warnings</b>` : ''}${n('x') ? ` · <b style="color:var(--bad)">${n('x')} aborted</b>` : ''}</p></div><button class="icon-btn" data-act="close-modal">${ic('x', 18)}</button></div>
+    <div class="mb" style="padding-top:10px">${results.sort((a, b) => ({ x: 0, w: 1, ok: 2 })[a.st] - ({ x: 0, w: 1, ok: 2 })[b.st]).map(r => `<div class="res res-${r.st}">${ic(r.st === 'x' ? 'x' : r.st === 'w' ? 'alert' : 'check', 15)}<div><b>${esc(r.file)}</b><span>${esc(r.msg)}</span></div></div>`).join('')}
+      ${n('x') ? '<div class="note" style="margin-top:10px">Aborted files were <b>not saved</b>. Fix the cause (Fund master or the right file) and upload them again.</div>' : ''}</div>
+    <div class="mf"><button class="btn primary" data-act="close-modal">OK</button></div>`);
+  $('#modal').classList.add('wide-m');
+}
+
+/* ===================== ENGINE ===================== */
+const inScope = t => t.tranType === 'SELL' && t.secGroup === 'EQUITY' && !!CTRY[t.country];
+/* trade → fund: BLK FUND, else portfolio name, else TRD_EXTERNAL_ACCOUNT_ID = fund code */
+const fundOfTrade = t => data.funds.find(f => f.aladdin && sameId(t.fund, f.aladdin)) || data.funds.find(f => f.portfolio && up(t.portfolio) === up(f.portfolio)) || data.funds.find(f => f.code && sameId(t.extAcct, f.code));
+const tradeIsFund = (t, f) => fundOfTrade(t) === f;
+const fundByBLK = fu => data.funds.find(f => sameId(f.aladdin, fu));
+const sellsOf = f => { const s = today().sale; return s ? s.trades.filter(t => inScope(t) && tradeIsFund(t, f)) : []; };
+const sellCountries = f => [...new Set(sellsOf(f).map(t => t.country))].sort();
+function idxBook(hold) {        // security index: SEDOL → CUSIP (checked against the Scrip ID column) → ISIN
+  const byId = {}, byIsin = {};
+  hold.forEach(h => {
+    let b = (h.sedol && byId[h.sedol]) || (h.isin && byIsin[h.isin]);
+    if (!b) { b = { sedol: h.sedol, isin: h.isin, lots: [] }; if (h.sedol) byId[h.sedol] = b; if (h.isin) byIsin[h.isin] = b; }
+    if (!b.name && h.name) b.name = h.name;
+    b.lots.push({ qty: h.qty, cost: h.cost, date: fromIso(h.date), dateRaw: h.dateRaw, left: h.qty, demat: h.demat, scrip: h.sedol, name: h.name, fmv: h.fmv });
+  });
+  return { byId, byIsin };
+}
+function findBook(t, ix) {
+  const S = up(t.sedol), C = up(t.cusip), I = up(t.isin);
+  if (S && ix.byId[S]) return [ix.byId[S], 'SEDOL'];
+  if (C && ix.byId[C]) return [ix.byId[C], 'CUSIP'];
+  if (I && ix.byIsin[I]) return [ix.byIsin[I], 'ISIN'];
+  return [null, ''];
+}
+const setoff = (gain, pool) => { const used = Math.min(Math.max(gain, 0), Math.max(pool, 0)); return [gain - used, pool - used, used]; };
+/* status of one fund for today: what is needed, what is in, and the calculation */
+function fundCalc(f) {
+  const sells = sellsOf(f); if (!sells.length) return null;
+  const u = upOf(f) || { notional: [], tax: {} }, day = today();
+  const invDup = new Set(), seen = {};
+  (day.sale ? day.sale.trades.filter(inScope) : []).forEach(t => { if (seen[t.invnum]) invDup.add(t.invnum); seen[t.invnum] = 1; });
+  const countries = [...new Set(sells.map(t => t.country))].sort().map(c => runCountry(f, c, sells.filter(t => t.country === c), u, day.over[fkey(f) + '|' + c] || {}, invDup));
+  const need = countries.length * 2, have = countries.reduce((a, c) => a + (c.hasNotional ? 1 : 0) + (c.hasTax ? 1 : 0), 0);
+  return { f, countries, need, have, complete: have === need, state: countries.some(c => c.state === 'fail') ? 'fail' : countries.some(c => c.state === 'warn') ? 'warn' : 'ok' };
+}
+/* ===== Tax period and set-off (team note: cumulative recomputation each day; only the day's increment is allocated) =====
+   India: tax year from 1 April · Brazil: calendar month. */
+const periodOf = (country, d) => !d ? '' : country === 'India' ? (m => `FY${m}-${String((m + 1) % 100).padStart(2, '0')}`)(d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const prevBiz = d => { const x = new Date(d); do { x.setDate(x.getDate() - 1); } while (x.getDay() === 0 || x.getDay() === 6); return x; };
+/* India (sec. 70 / 74): d) current-year STCL against LTCG · e) accumulated LTCL against LTCG only · f) accumulated STCL against STCG first, balance LTCG. LTCL never against STCG. */
+function indiaSet(S, L, pS, pL, rS, rL) {
+  let s = S, l = L; const d = s < 0 && l > 0 ? Math.min(-s, l) : 0; s += d; l -= d;
+  const e = Math.min(pL, Math.max(l, 0)); l -= e;
+  const fS = Math.min(pS, Math.max(s, 0)); s -= fS;
+  const fL = Math.min(pS - fS, Math.max(l, 0)); l -= fL;
+  const taxS = Math.max(s, 0) * rS, taxL = Math.max(l, 0) * rL;
+  return { S, L, d, e, fS, fL, s, l, taxS, taxL, tax: r2(taxS + taxL), leftS: pS - fS - fL + Math.max(-s, 0), leftL: pL - e + Math.max(-l, 0) };
+}
+/* Brazil: single pool, accumulated loss against net gain */
+function brazilSet(G, P, r) { const u = Math.min(P, Math.max(G, 0)), g = G - u; return { G, u, g, tax: r2(Math.max(g, 0) * r), left: P - u + Math.max(-g, 0) }; }
+function runCountry(f, country, trades, u, ov, invDup) {
+  const st = data.settings, checks = [], isIn = country === 'India', key = fkey(f) + '|' + country;
+  const nts = u.notional.filter(n => n.countries.includes(country)), hold = nts.flatMap(n => n.hold.filter(h => h.country === country));
+  const tl = u.tax[country] || null;
+  if (!nts.length) checks.push(['fail', `Notional statement not uploaded yet (${country} holdings).`]);
+  else checks.push(['ok', `Notional: ${nts.map(n => esc(n.file)).join(', ')} · ${hold.length} ${country} lot(s) · by ${esc(nts[0].by || '—')} ${fmtTime(nts[0].at)}`]);
+  if (isIn && nts.length && !nts.some(n => n.hasDates)) checks.push(['fail', 'The India notional has no purchase-date column — FIFO (short / long term) cannot run.']);
+  /* position before today, from the tax report (overridable) */
+  const pos = isIn ? { ytdSt: tl ? tl.ytdSt : 0, ytdLt: tl ? tl.ytdLt : 0, poolSt: tl ? tl.poolSt : 0, poolLt: tl ? tl.poolLt : 0 } : { ytd: tl ? tl.ytd : 0, pool: tl ? tl.pool : 0 };
+  const src = {}; let manual = false;
+  Object.keys(pos).forEach(k => { if (ov[k] !== undefined) { pos[k] = ov[k]; src[k] = 'manual'; manual = true; } else src[k] = tl ? 'report' : 'none'; });
+  if (tl) checks.push(['ok', `Tax report: ${esc(tl.file)}${tl.report ? ' (' + esc(tl.report) + ')' : ''} · by ${esc(tl.by || '—')} ${fmtTime(tl.at)}`]);
+  else if (manual) checks.push(['warn', 'Tax report not uploaded — using the figures typed in.']);
+  else checks.push(['fail', 'Tax report not uploaded yet — losses and realised-so-far taken as 0 until it is.']);
+  const fS = +f.inSt > 0 ? +f.inSt : 0, fL = +f.inLt > 0 ? +f.inLt : 0;
+  const rS = (fS || st.inSt) / 100, rL = (fL || st.inLt) / 100, rB = st.brRate / 100;
+  const rateSrc = fS || fL ? 'Fund master' : 'Tax settings default';
+
+  const ix = idxBook(hold);
+  const rows = trades.map(t => {
+    const sale = r2(st.basis === 'net' ? t.principal - t.fee : t.principal);
+    const r = { t, sale, cost: 0, gain: 0, stG: 0, ltG: 0, wac: 0, by: '', pieces: [], status: 'ok', msg: '', note: '', book: null };
+    if (!t.invnum) { r.status = 'fail'; r.msg = 'INVNUM missing'; return r; }
+    if (invDup.has(t.invnum)) { r.status = 'fail'; r.msg = 'Duplicate INVNUM (primary key)'; return r; }
+    if (!nts.length) { r.status = 'fail'; r.msg = 'Waiting for notional'; return r; }
+    const [b, by] = findBook(t, ix); r.by = by; r.book = b;
+    if (!b) { r.status = 'fail'; r.msg = nts.some(n => n.saleAt && today().sale && n.saleAt !== today().sale.at) ? 'Sale file changed after the notional was uploaded — upload the notional again' : 'Not in notional (SEDOL / CUSIP / ISIN)'; return r; }
+    if (by !== 'ISIN' && b.isin && t.isin && b.isin !== up(t.isin)) r.note = `ISIN differs: notional ${b.isin}`;
+    const have = b.lots.reduce((a, l) => a + l.left, 0);
+    if (have <= 0) { r.status = 'fail'; r.msg = 'Zero holding'; return r; }
+    if (t.qty > have + 1e-6) { r.status = 'fail'; r.msg = `Sells ${fq(t.qty)}, holding only ${fq(have)}`; return r; }
+    if (!isIn) {
+      const q = have, c = b.lots.reduce((a, l) => a + l.left * (l.qty ? l.cost / l.qty : 0), 0);
+      r.wac = c / q; r.cost = r2(t.qty * r.wac); r.gain = r2(sale - r.cost);
+      const fr = Math.min(1, t.qty / q); b.lots.forEach(l => { l.left -= l.left * fr; });
+    } else {
+      const td = mdy(t.tradeDate); let need = t.qty;
+      const lots = b.lots.filter(l => l.left > 1e-9);
+      if (lots.some(l => !l.date)) { r.status = 'fail'; r.msg = 'No purchase date in notional'; return r; }
+      lots.sort((a, z) => a.date - z.date);
+      const sRate = t.qty ? sale / t.qty : 0, GF = new Date(2018, 1, 1);
+      for (const l of lots) {
+        if (need <= 1e-9) break;
+        const q = Math.min(need, l.left), unit = l.qty ? l.cost / l.qty : 0, pc = q * unit, ps = sale * q / t.qty, lt = td && td > addMonths(l.date, st.ltMonths);
+        // grandfathering: LT lots bought before 1 Feb 2018 — cost = higher of cost and (lower of 31/01/2018 rate and sale price)
+        const gfUnit = lt && l.fmv > 0 && l.date < GF ? Math.max(unit, Math.min(l.fmv, sRate)) : unit, taxable = ps - q * gfUnit;
+        r.pieces.push({ q, date: l.date, unit, cost: pc, sale: ps, sRate, gain: ps - pc, taxable, term: lt ? 'LT' : 'ST', demat: l.demat, scrip: l.scrip, name: l.name, fmv: l.fmv });
+        if (lt) r.ltG += taxable; else r.stG += ps - pc;
+        l.left -= q; need -= q;
+      }
+      r.stRaw = r.stG; r.ltRaw = r.ltG; r.stG = r2(r.stG); r.ltG = r2(r.ltG); r.cost = r2(r.pieces.reduce((a, p) => a + p.cost, 0)); r.gain = r2(r.stG + r.ltG);
+    }
+    return r;
+  });
+  const ok = rows.filter(r => r.status === 'ok'), totSale = r2(ok.reduce((a, r) => a + r.sale, 0));
+  /* Method (simple): accumulated losses from the estimate tax report are first set off against the year-to-date realised gains (also from that report);
+     the loss still pending is then set off against today's gains. Tax on today's net gain is allocated to today's trades by sale value. */
+  const uST = ok.reduce((a, r) => a + (r.stRaw ?? r.stG), 0), uLT = ok.reduce((a, r) => a + (r.ltRaw ?? r.ltG), 0);
+  const tST = r2(uST), tLT = r2(uLT), tG = r2(ok.reduce((a, r) => a + r.gain, 0));
+  let ytdSet, after, open, pend; const P = v => r2(v), steps = [];
+  if (isIn) {
+    open = { yS: pos.ytdSt, yL: pos.ytdLt, pS: pos.poolSt, pL: pos.poolLt };
+    ytdSet = indiaSet(open.yS, open.yL, open.pS, open.pL, rS, rL); pend = { pS: ytdSet.leftS, pL: ytdSet.leftL };
+    after = indiaSet(uST, uLT, pend.pS, pend.pL, rS, rL);
+    steps.push(['a. Accumulated losses (estimate tax report)', P(open.pL), P(open.pS), null],
+      ['b. Realised gains / (losses) year to date (estimate tax report)', P(open.yL), P(open.yS), null],
+      ['c. Accumulated losses set off against year-to-date gains', P(-(ytdSet.e + ytdSet.fL)), P(-ytdSet.fS), null],
+      ['d. Pending losses carried to today’s trades', P(pend.pL), P(pend.pS), null],
+      ['e. Gains / (losses) of the day', tLT, tST, null],
+      ['f. Inter se: today’s STCL against today’s LTCG', P(-after.d), P(after.d), null],
+      ['g. Pending LTCL set off (against LTCG only)', P(-after.e), 0, null],
+      ['h. Pending STCL set off (STCG first, balance LTCG)', P(-after.fL), P(-after.fS), null],
+      ['i. Net taxable gains of the day', P(Math.max(after.l, 0)), P(Math.max(after.s, 0)), null],
+      [`j. Tax rate (${rateSrc})`, '%' + (rL * 100).toFixed(2), '%' + (rS * 100).toFixed(2), null],
+      ['k. CGT on today’s trades — allocated to trades', P(after.taxL), P(after.taxS), after.tax],
+      ['Losses carried forward after today', P(after.leftL), P(after.leftS), null]);
+  } else {
+    open = { Y: pos.ytd, P: pos.pool };
+    ytdSet = brazilSet(open.Y, open.P, rB); pend = { P: P(ytdSet.left) };
+    after = brazilSet(tG, pend.P, rB);
+    steps.push(['a. Accumulated realised loss (estimate tax report)', P(open.P), null], ['b. Realised gain / (loss) year to date (estimate tax report)', P(open.Y), null],
+      ['c. Accumulated loss set off against year-to-date gain', P(-ytdSet.u), null], ['d. Pending loss carried to today’s trades', pend.P, null],
+      ['e. Gain / (loss) of the day', tG, null], ['f. Pending loss set off', P(-after.u), null], ['g. Net taxable gain of the day', P(Math.max(after.g, 0)), null],
+      ['h. Tax rate', '%' + (rB * 100).toFixed(2), null], ['i. CGT on today’s trades — allocated to trades', null, after.tax], ['Loss carried forward after today', P(after.left), null]);
+  }
+  const tax = after.tax;
+  ok.forEach(r => { r.share = totSale ? r.sale / totSale : 0; r.cgt = r2(tax * r.share); });       // net CGT for the day allocated by sale value
+  rows.filter(r => r.status !== 'ok').forEach(r => { r.share = 0; r.cgt = 0; });
+  const diff = r2(tax - ok.reduce((a, r) => a + r.cgt, 0));
+  if (diff && ok.length) { const big = ok.reduce((a, r) => r.sale > a.sale ? r : a); big.cgt = r2(big.cgt + diff); }
+  const bad = rows.filter(r => r.status !== 'ok');
+  if (nts.length) {
+    if (bad.length) checks.push(['fail', `${bad.length} trade(s) left out: ${bad.map(r => esc(r.t.ticker || r.t.desc) + ' (' + esc(r.msg) + ')').join(', ')}.`]);
+    else { const c = ['SEDOL', 'CUSIP', 'ISIN'].map(k => [k, rows.filter(r => r.by === k).length]).filter(z => z[1]).map(z => `${z[1]} by ${z[0]}`).join(', '); checks.push(['ok', `All ${rows.length} sell trades matched with enough quantity (${c}).`]); }
+  }
+  const isd = rows.filter(r => r.note); if (isd.length) checks.push(['warn', `ISIN differs from the notional for ${isd.map(r => esc(r.t.ticker)).join(', ')} (matched by SEDOL / CUSIP).`]);
+  const noOrd = ok.filter(r => !r.t.orderId).length; if (noOrd) checks.push(['warn', `${noOrd} trade(s) have no ETF order id (no ESP) — posted without CASHFLOW_EXTERNAL_ID.`]);
+  if (!f.postAs) checks.push(['warn', `"Post as" EXTERNAL_ACCOUNT_ID is blank in the Fund master for ${esc(f.code)}.`]);
+  const sum = r2(ok.reduce((a, r) => a + r.cgt, 0));
+  if (ok.length) checks.push([sum === tax ? 'ok' : 'fail', `Allocated ${f2(sum)} ${sum === tax ? 'ties to' : 'does NOT tie to'} CGT on today’s trades ${f2(tax)}.`]);
+  return { country, key, cur: trades[0].currency, tradeDate: trades[0].tradeDate, rows, totSale, tax, pos, src, steps, checks, tl, ytdSet, after, open, pend, tST, tLT, tG, rates: isIn ? { st: rS, lt: rL, src: rateSrc } : { br: rB },
+    closing: isIn ? { tST, tLT } : { tG }, hasNotional: nts.length > 0, hasTax: !!tl || manual,
+    state: checks.some(c => c[0] === 'fail') ? 'fail' : checks.some(c => c[0] === 'warn') ? 'warn' : 'ok' };
+}
+function allCalcs() { return ordered().map(fundCalc).filter(Boolean); }
+function unmapped() { const s = today().sale; if (!s) return []; const m = {}; s.trades.filter(inScope).forEach(t => { if (!fundOfTrade(t)) { m[t.fund] = m[t.fund] || { fund: t.fund, portfolio: t.portfolio, acct: t.extAcct, n: 0 }; m[t.fund].n++; } }); return Object.values(m); }
+
+/* ===================== OUTPUTS ===================== */
+const fileDate = () => today().fileDate || (() => { const s = today().sale, d = s && mdy(s.trades[0] && s.trades[0].tradeDate); if (!d) return ymd(new Date()); d.setDate(d.getDate() + 1); return ymd(d); })();
+const fileDateMdy = () => { const m = /^(\d{4})(\d{2})(\d{2})$/.exec(fileDate()); return m ? `${+m[2]}/${+m[3]}/${m[1]}` : ''; };
+const createDate = () => { const s = today().sale; return data.settings.createSrc === 'file' || !s || !s.create ? fileDateMdy() : s.create; };
+function outValue(o, r, f) {
+  const t = r.t;
+  if (o.src === 'fixed') return o.val;
+  if (o.src === 'cgt') return r.cgt.toFixed(2);
+  if (o.src === 'postAs') return f.postAs || t.extAcct;
+  if (o.src === 'tag') { for (const tag of String(o.val).split('|').map(x => x.trim()).filter(Boolean)) { const v = t.raw && t.raw[tag]; if (v !== undefined && v !== '') return v; } return ''; }
+  return '';
+}
+function buildXml(calcs) {
+  const s = today().sale, outs = (data.out || defOut()).filter(o => o.on), recs = calcs.flatMap(c => c.countries.flatMap(k => k.rows.filter(r => r.status === 'ok').map(r => ({ r, f: c.f }))));
+  const L = ['<?xml version="1.0" encoding="UTF-8"?>', `<CF_TRANSACTIONS ASOF_DATE="${xesc(s ? s.asof : '')}" CREATE_DATE="${xesc(createDate())}" RECORDS="${recs.length}">`];
+  recs.forEach(({ r, f }) => {
+    L.push('    <CF_TRANSACTION>');
+    outs.forEach(o => {
+      if (o.src === 'esp') { if (r.t.esp) L.push(`        <${o.tag}>`, `            <EXTERNAL_ID1>${xesc(r.t.esp.id1)}</EXTERNAL_ID1>`, `            <EXTERNAL_ID2>${xesc(r.t.esp.id2)}</EXTERNAL_ID2>`, '            <TYPE>ESP</TYPE>', `        </${o.tag}>`); return; }
+      L.push(`        <${o.tag}>${xesc(outValue(o, r, f))}</${o.tag}>`);
+    });
+    L.push('    </CF_TRANSACTION>');
+  });
+  L.push('</CF_TRANSACTIONS>');
+  return { xml: L.join('\n') + '\n', count: recs.length };
+}
+function buildWorking(calcs) {
+  const cell = v => typeof v === 'number' && isFinite(v) ? `<Cell ss:StyleID="n"><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${xesc(v)}</Data></Cell>`;
+  const sheet = (name, head, rows) => `<Worksheet ss:Name="${xesc(name)}"><Table>${'<Column ss:Width="110"/>'.repeat(head.length)}<Row>${head.map(h => `<Cell ss:StyleID="h"><Data ss:Type="String">${xesc(h)}</Data></Cell>`).join('')}</Row>${rows.map(r => '<Row>' + r.map(cell).join('') + '</Row>').join('')}</Table></Worksheet>`;
+  const tr = [], sum = [], lots = [], LBL = { cy: 'current year', bf: 'brought forward', cySt: 'current-year STCL', cyLt: 'current-year LTCL', bfSt: 'b/f STCL', bfLt: 'b/f LTCL' };
+  calcs.forEach(c => c.countries.forEach(k => {
+    const f = c.f;
+    k.rows.forEach(r => { const t = r.t; tr.push([f.fa, f.code, f.aladdin, t.portfolio, k.country, t.invnum, t.fund + '|' + t.invnum, t.orderId, t.ticker, t.desc, t.sedol, t.cusip, t.isin, r.by, t.tradeDate, t.currency, t.qty, t.price, r.sale, r.wac || '', r.cost, k.country === 'Brazil' ? r.gain : r.stG, r.ltG, r.gain, r.share || 0, r.cgt || 0, r.status === 'ok' ? (r.note || 'OK') : r.msg]);
+      r.pieces.forEach(p => lots.push([f.code, t.invnum, t.ticker, dmy(p.date), p.q, p.unit, p.cost, p.sale, p.gain, p.taxable, p.term])); });
+    const isIn = k.country === 'India', v = x => x === null || x === undefined ? '' : typeof x === 'string' && x[0] === '%' ? x.slice(1) + '%' : x;
+    sum.push([f.fa, f.code, f.name, k.country, f.postAs, k.tl ? k.tl.file : '(none)', '', isIn ? 'Long term' : 'Gain / (loss)', isIn ? 'Short term' : 'CGT', isIn ? 'Total' : '', k.cur]);
+    k.steps.forEach(s => sum.push(['', '', '', '', '', '', s[0], v(s[1]), v(s[2]), isIn ? v(s[3]) : '', '']));
+    sum.push(['', '', '', '', '', '', 'Sale value of realised trades', k.totSale, '', '', '']);
+  }));
+  return `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#E8EEFF" ss:Pattern="Solid"/></Style><Style ss:ID="n"><NumberFormat ss:Format="#,##0.00"/></Style></Styles>`
+    + sheet('Trades', ['FA', 'Fund code', 'BLK FUND', 'Portfolio', 'Country', 'INVNUM', 'Unique trade id', 'ETF order id', 'Ticker', 'Security', 'SEDOL', 'CUSIP', 'ISIN', 'Matched by', 'Trade date', 'Currency', 'Qty sold', 'Price', 'Sale value', 'WAC', 'Cost of sale', 'ST gain/(loss) (Brazil: gain)', 'LT gain/(loss)', 'Total gain/(loss)', 'Share of sale value', 'CGT allocated', 'Status'], tr)
+    + sheet('Tax working', ['FA', 'Fund code', 'Fund name', 'Country', 'Post as', 'Tax report', 'Step', 'A', 'B', 'C', 'Ccy'], sum)
+    + sheet('India FIFO lots', ['Fund code', 'INVNUM', 'Ticker', 'Purchase date', 'Qty', 'Unit cost', 'Cost', 'Sale value', 'Gain/(loss)', 'Taxable (after grandfathering)', 'Term'], lots) + '</Workbook>\n';
+}
+/* ===== One line per fund and country ===== */
+function summaryRows(calcs) {
+  return calcs.flatMap(c => c.countries.map(k => {
+    const ok = k.rows.filter(r => r.status === 'ok'), isIn = k.country === 'India', a = k.after;
+    return { f: c.f, k, recs: ok.length, left: k.rows.length - ok.length, sale: k.totSale, gain: isIn ? r2(k.tST + k.tLT) : k.tG,
+      pend: isIn ? r2(k.pend.pS + k.pend.pL) : k.pend.P, setoff: isIn ? r2(a.e + a.fS + a.fL) : r2(a.u),
+      taxable: isIn ? r2(Math.max(a.s, 0) + Math.max(a.l, 0)) : r2(Math.max(a.g, 0)), net: k.tax, alloc: r2(ok.reduce((x, r) => x + r.cgt, 0)) };
+  }));
+}
+const IN_RH = ['Demat ID', 'Scrip ID', 'Scrip Name', 'ISIN No', 'Buy Date', 'Buy Qty', 'Buy Rate', 'Buy Amt', 'Sell Date', 'Sell Qty', 'Sell Rate', 'Sell Amt', 'Short Term Gain/Loss', 'Long Term Gain/Loss', '31/01/2018 Rate', 'LTCG Taxable', 'Gain Loss'];
+const BR_RH = ['Scrip ID', 'Scrip Name', 'Buy Rate', 'Buy Amt', 'Sale Date', 'Sale Qty', 'Sale Rate', 'Sale Amount', 'Gain/Loss'];
+const ddmm = s => { const d = mdy(s); return d ? dmy(d) : s; };
+/* ===== Checking report — the team's BLACKROCK WORKING layout (Estimate Tax · Unrealized Positions · Realized Positions · details of accumulated loss · Tax Rate Summary)
+   Live Excel formulas, same set-off logic. Notional / unrealised columns left blank; every row tagged E (equity only); no tax paid / currency / prior columns. */
+/* ===== Real .xlsx writer (zip, stored, no libraries) — binary file, opens directly in Excel; formulas are calculated by Excel on opening ===== */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipBlob(files, type) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(([name, str]) => {
+    const nb = enc.encode(name), data = enc.encode(str), crc = crc32(data);
+    const head = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0)]);
+    parts.push(head, nb, data);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    off += head.length + nb.length + data.length;
+  });
+  const cs = cen.reduce((a, b) => a + b.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cs), ...u32(off), ...u16(0)])], { type });
+}
+const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+const XS = { h: 1, s: 2, n: 3, d: 4, p: 5, k: 6, hb: 7, b: 8, nb: 9, blk: 10 };
+function xlsxBlob(sheets) {
+  const x = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const serial = d => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 86400000;
+  const cellX = (c, ref) => {
+    if (c === null || c === undefined || c === '') return '';
+    if (typeof c !== 'object' || c instanceof Date) c = { v: c };
+    const st = XS[c.s] ?? (c.f ? 3 : typeof c.v === 'number' ? 3 : c.v instanceof Date ? 4 : 2);
+    if (c.f) return `<c r="${ref}" s="${st}"><f>${x(c.f.replace(/^=/, ''))}</f></c>`;
+    if (c.v instanceof Date) return `<c r="${ref}" s="${st}"><v>${serial(c.v)}</v></c>`;
+    if (typeof c.v === 'number') return `<c r="${ref}" s="${st}"><v>${isFinite(c.v) ? c.v : 0}</v></c>`;
+    if (c.v === undefined || c.v === '') return `<c r="${ref}" s="${st}"/>`;
+    return `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(c.v)}</t></is></c>`;
+  };
+  const sheetX = sh => {
+    const fr = sh.freeze || 0, rows = sh.rows.map((r, i) => `<row r="${i + 1}"${(sh.tall || []).includes(i + 1) ? ' ht="48" customHeight="1"' : ''}>${(r || []).map((c, j) => cellX(c, colL(j) + (i + 1))).join('')}</row>`).join('');
+    const cols = sh.divider ? '<cols><col min="1" max="40" width="9" style="10" customWidth="1"/></cols>' : sh.widths ? `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+      + `<sheetPr>${sh.tab ? `<tabColor rgb="${sh.tab}"/>` : ''}</sheetPr><sheetViews><sheetView workbookViewId="0"${sh.divider ? ' showGridLines="0"' : ''}>${fr ? `<pane ySplit="${fr}" topLeftCell="A${fr + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews>`
+      + `<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows}</sheetData>${sh.filter ? `<autoFilter ref="${sh.filter}"/>` : ''}</worksheet>`;
+  };
+  const B = '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>';
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="165" formatCode="dd-mm-yyyy"/><numFmt numFmtId="166" formatCode="0.00%"/></numFmts>
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF0F766E"/><name val="Calibri"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D0D0D"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2F5F1"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${B}</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="164" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/></cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((sh, i) => `<sheet name="${x(sh.name)}" sheetId="${i + 1}"${sh.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles], ...sheets.map((sh, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetX(sh)])];
+  return zipBlob(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+const H_ = v => v === '' || v === null || v === undefined ? '' : { v, s: 'h' }, HB = v => v === '' || v === null ? '' : { v, s: 'hb' };
+const shName = s => s.replace(/[:\\/?*\[\]]/g, '-').slice(0, 31);
+/* codes that are plain numbers (fund code, INVNUM, numeric SEDOL…) are written as numbers, so filters and lookups work without Text to Columns; codes with letters or a leading zero stay text */
+const nid = v => { const t = String(v ?? '').trim(); return /^-?[1-9]\d{0,14}$/.test(t) ? +t : t; };
+/* ===== Checking workbook (team layout, simplified) =====
+   Allocation sheets first (one per fund and currency) → India: Estimate Tax · Realized Positions · details of accumulated loss · Tax Rate Summary → Brazil: Estimate Tax Brazil · Realized Positions Brazil.
+   No unrealised anywhere. Method: accumulated losses are first set off against the year-to-date gains (estimate tax report); the loss still pending is set off against
+   the TRACES gains of the day; tax on that is allocated to the sale trades (one XML record per INVNUM) in proportion to sale value. */
+function buildChecking(calcs) {
+  const tdate = (() => { const t = today().sale && today().sale.trades.find(inScope); return t ? mdy(t.tradeDate) : new Date(); })();
+  const IN = [], BR = [];
+  calcs.forEach(c => c.countries.forEach(k => (k.country === 'India' ? IN : BR).push({ f: c.f, k })));
+  const RP = "'Realized Positions'", DL = "'details of accumulated loss'", ET = "'Estimate Tax'", TR = "'Tax Rate Summary'", RB = "'Realized Positions Brazil'", EB = "'Estimate Tax Brazil'", END = 100000;
+  const okRows = k => k.rows.filter(r => r.status === 'ok');
+  const alloc = [], byFund = new Map();
+  IN.forEach((x, i) => { if (!byFund.has(x.f)) byFund.set(x.f, []); byFund.get(x.f).push({ ...x, link: `=${ET}!O${i + 2}` }); });
+  BR.forEach((x, i) => { if (!byFund.has(x.f)) byFund.set(x.f, []); byFund.get(x.f).push({ ...x, link: `=${EB}!K${i + 2}` }); });
+  byFund.forEach((blocks, f) => {
+    const rows = [];
+    blocks.forEach(({ k, link }) => {
+      const rs = okRows(k); if (!rs.length) return;
+      if (rows.length) rows.push([], []);
+      const top = rows.length + 1, first = top + 2, last = first + rs.length - 1;
+      rows.push([{ v: `${k.country} — Total tax to be allocated (${k.cur})`, s: 'b' }, '', '', '', '', { f: link, s: 'k' }]);
+      rows.push(['Name', 'ISIN', 'Trade date', 'INVNUM', 'Sale value', 'Allocated CGT', 'CGT in XML (PRINCIPAL)'].map(H_));
+      rs.forEach((r, i) => { const n = first + i; rows.push([r.t.desc || (r.book && r.book.name) || r.t.ticker, (r.book && r.book.isin) || up(r.t.isin), mdy(r.t.tradeDate) || r.t.tradeDate, nid(r.t.invnum), r.sale, { f: `=IF(SUM($E$${first}:$E$${last})=0,0,E${n}/SUM($E$${first}:$E$${last})*$F$${top})` }, r.cgt]); });
+      rows.push([{ v: 'Total', s: 'b' }, '', '', '', { f: `=SUM(E${first}:E${last})`, s: 'nb' }, { f: `=SUM(F${first}:F${last})`, s: 'nb' }, { f: `=SUM(G${first}:G${last})`, s: 'nb' }]);
+    });
+    if (rows.length) alloc.push({ name: shName(`Allocation - ${f.code}`), rows, widths: [42, 16, 12, 14, 18, 18, 20] });
+  });
+  const sheets = [...alloc];
+  if (IN.length) {
+    const est = [['Account ', 'FUND CODE', 'Realized Short Term Capital Gains (YTD)', 'Realized Short Term Capital Gains (Traces)', 'Total Short term Capital gains (STT Paid)', 'Less: losses set off against Traces STCG',
+      'Taxable Short term Capital gains (Traces)', 'Estimated Short term (STT Paid) Tax Liaibility', 'Realized Long Term Capital Gains (YTD)', 'Realized Long Term Capital Gains (Traces)', 'Total Long term Capital gain',
+      'Less: losses set off against Traces LTCG', 'Taxable Long term Capital gain (Traces)', 'Estimated Long termTax Liaibility', 'Total Estimated Tax laibility INR'].map(H_)];
+    const rp = [['FUND NAME', 'Investor ID', 'Security Type', 'Scrip Name', 'ISIN number', 'Date of Buy', 'Buy Qty', 'Buy Rate', 'Buy Amount (Rs)', 'Date of Sale', 'Sale Rate', 'Sale Consideration', '31/01/2018 Rate', 'Short Term Gain/Loss', 'Long Term Gain/Loss', 'LTCG Taxable'].map(H_)];
+    const dl = [['Date', 'Fund', 'FUND CODE', 'Accumulated losses (estimate tax report)', '', 'Realised gains / (losses) YTD (estimate tax report)', '', 'Losses set off against YTD gains', '', '', '', 'Pending losses carried to Traces', '',
+      'Realised gains / (losses) Traces (today)', '', 'Pending losses set off against Traces gains', '', '', '', 'Taxable Traces gains', '', 'Balance carried forward losses', ''].map(H_),
+      ['', '', '', 'LT', 'ST', 'LT', 'ST', 'Inter se: YTD STCL against YTD LTCG', 'LTCL against LTCG', 'STCL against STCG', 'STCL against LTCG', 'LT', 'ST', 'LT', 'ST',
+        'Inter se: Traces STCL against Traces LTCG', 'LTCL against LTCG', 'STCL against STCG', 'STCL against LTCG', 'LT', 'ST', 'LT', 'ST'].map(H_)];
+    const trs = [['Account ', 'FUND CODE', 'ST Bonds (Excluding G-sec)', 'LT Bonds (Excluding G-sec)', 'ST Equity', 'LT Equity'].map(H_)];
+    IN.forEach(({ f, k }, i) => {
+      const e = i + 2, d = i + 3;
+      okRows(k).forEach(r => r.pieces.forEach(p => rp.push([f.name, nid(f.code), 'E', p.name || (r.book && r.book.name) || r.t.desc, (r.book && r.book.isin) || up(r.t.isin), p.date, p.q, p.unit, p.cost, mdy(r.t.tradeDate), p.sRate, p.sale,
+        p.fmv > 0 ? p.fmv : '', p.term === 'ST' ? p.gain : 0, p.term === 'LT' ? p.gain : 0, p.term === 'LT' ? p.taxable : 0])));
+      const sum = col => `SUMIFS(${RP}!$${col}$2:$${col}$${END},${RP}!$B$2:$B$${END},$C${d})`;
+      dl.push([tdate, f.name, nid(f.code), k.open.pL, k.open.pS, { f: `=${ET}!I${e}` }, { f: `=${ET}!C${e}` },
+        { f: `=IF(AND(G${d}<0,F${d}>0),MIN(-G${d},F${d}),0)` }, { f: `=MIN(D${d},MAX(F${d}-H${d},0))` }, { f: `=MIN(E${d},MAX(G${d},0))` }, { f: `=MIN(E${d}-J${d},MAX(F${d}-H${d}-I${d},0))` },
+        { f: `=D${d}-I${d}+MAX(-F${d},0)` }, { f: `=E${d}-J${d}-K${d}+MAX(-(G${d}+H${d}),0)` },
+        { f: `=${sum('P')}` }, { f: `=${sum('N')}` },
+        { f: `=IF(AND(O${d}<0,N${d}>0),MIN(-O${d},N${d}),0)` }, { f: `=MIN(L${d},MAX(N${d}-P${d},0))` }, { f: `=MIN(M${d},MAX(O${d},0))` }, { f: `=MIN(M${d}-R${d},MAX(N${d}-P${d}-Q${d},0))` },
+        { f: `=MAX(N${d}-P${d}-Q${d}-S${d},0)` }, { f: `=MAX(O${d},0)-R${d}` },
+        { f: `=L${d}-Q${d}+MAX(-(N${d}-P${d}-Q${d}-S${d}),0)` }, { f: `=M${d}-R${d}-S${d}+MAX(-(O${d}+P${d}),0)` }]);
+      const rate = c => `VLOOKUP($B${e},${TR}!$B$2:$F$500,${c},0)`;
+      est.push([f.name, nid(f.code), k.open.yS, { f: `=${DL}!O${d}` }, { f: `=C${e}+D${e}` }, { f: `=-${DL}!R${d}` }, { f: `=${DL}!U${d}` }, { f: `=G${e}*${rate(4)}` },
+        k.open.yL, { f: `=${DL}!N${d}` }, { f: `=I${e}+J${e}` }, { f: `=-(${DL}!P${d}+${DL}!Q${d}+${DL}!S${d})` }, { f: `=${DL}!T${d}` }, { f: `=M${e}*${rate(5)}` }, { f: `=ROUND(H${e}+N${e},2)`, s: 'k' }]);
+      trs.push([f.name, nid(f.code), '', '', { v: k.rates.st, s: 'p' }, { v: k.rates.lt, s: 'p' }]);
+    });
+    sheets.push({ name: 'India>>>', rows: [], divider: true, tab: 'FF0D0D0D' },
+      { name: 'Estimate Tax', rows: est, widths: [42, 12, ...Array(13).fill(19)], freeze: 1, tall: [1] },
+      { name: 'Realized Positions', rows: rp, widths: [38, 12, 9, 40, 16, 12, 12, 12, 17, 12, 12, 17, 12, 16, 12, 16], freeze: 1, tall: [1], filter: `A1:P${rp.length}` },
+      { name: 'details of accumulated loss', rows: dl, widths: [12, 38, 12, ...Array(20).fill(17)], freeze: 2, tall: [1, 2], hidden: true },
+      { name: 'Tax Rate Summary', rows: trs, widths: [42, 12, 14, 14, 12, 12], hidden: true, freeze: 1 });
+  }
+  if (BR.length) {
+    const be = [['Account ', 'FUND CODE', 'Accumulated realised loss (estimate tax report)', 'Realised gain / (loss) YTD (estimate tax report)', 'Less: accumulated loss set off against YTD gain', 'Pending loss carried to Traces',
+      'Realised gain / (loss) Traces (today)', 'Less: pending loss set off against Traces gain', 'Taxable gain (Traces)', 'Tax rate', 'Total Estimated Tax laibility BRL'].map(H_)];
+    const brp = [['Fund ID', 'Scrip ID', 'Scrip Name', 'Buy Rate', 'Buy Amt', 'Sale Date', 'Sale Qty', 'Sale Rate', 'Sale Amount', 'Gain/Loss', 'INVNUM', 'CGT allocated'].map(H_)];
+    BR.forEach(({ f, k }, i) => { const e = i + 2;
+      okRows(k).forEach(r => { const t = r.t, b = r.book || {};
+        brp.push([nid(f.code), nid(b.sedol || t.sedol), /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(up(b.name || '')) ? t.desc : (b.name || t.desc), r.wac, r.cost, mdy(t.tradeDate), t.qty, t.qty ? r.sale / t.qty : 0, r.sale, r.gain, nid(t.invnum), r.cgt]); });
+      be.push([f.name, nid(f.code), k.open.P, k.open.Y, { f: `=MIN(C${e},MAX(D${e},0))` }, { f: `=C${e}-E${e}+MAX(-D${e},0)` },
+        { f: `=SUMIFS(${RB}!$J$2:$J$${END},${RB}!$A$2:$A$${END},$B${e})` }, { f: `=MIN(F${e},MAX(G${e},0))` }, { f: `=MAX(G${e}-H${e},0)` }, { v: k.rates.br, s: 'p' }, { f: `=ROUND(I${e}*J${e},2)`, s: 'k' }]); });
+    sheets.push({ name: 'Brazil>>>', rows: [], divider: true, tab: 'FF0D0D0D' },
+      { name: 'Estimate Tax Brazil', rows: be, widths: [42, 12, ...Array(9).fill(19)], freeze: 1, tall: [1] },
+      { name: 'Realized Positions Brazil', rows: brp, widths: [12, 12, 38, 12, 17, 12, 12, 12, 17, 16, 14, 16], freeze: 1, filter: `A1:L${brp.length}` });
+  }
+  return xlsxBlob(sheets);
+}
+function downloadRealised() {
+  if (!today().sale) { toast('Upload today\'s sale file first', true); return; }
+  const calcs = allCalcs(); if (!calcs.length) { toast('No equity sells in today\'s sale file', true); return; }
+  saveBlob(buildChecking(calcs), `TRACES_Checking_${fileDate()}.xlsx`);
+  toast('Checking workbook downloaded (.xlsx)');
+}
+function saveBlob(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1500); }
+async function downloadXml(fa) {
+  if (!today().sale) { toast('Upload today\'s sale file first', true); return; }
+  const calcs = allCalcs().filter(c => !fa || c.f.fa === fa), pend = calcs.filter(c => !c.complete), um = fa ? [] : unmapped();
+  const bad = calcs.reduce((a, c) => a + c.countries.reduce((b, k) => b + k.rows.filter(r => r.status !== 'ok').length, 0), 0);
+  if ((pend.length || um.length || bad) && !(await confirmBox('Not everything is ready', [pend.length ? `${plural(pend.length, 'fund')} still waiting for files (${pend.slice(0, 8).map(c => c.f.code).join(', ')})` : '', um.length ? `${plural(um.length, 'BLK FUND')} not in the Fund master (${um.map(x => x.fund).join(', ')})` : '', bad ? `${plural(bad, 'trade')} cannot be calculated` : ''].filter(Boolean).join(' · ') + '. Those trades are left out of the XML. Download anyway?', 'Download anyway'))) return;
+  const r = buildXml(calcs);
+  saveBlob(new Blob([r.xml], { type: 'application/xml' }), `KAPADIA_CGT_${fa ? faMeta(fa).short + '_' : ''}${fileDate()}.xml`);
+  toast(`XML downloaded · ${r.count} records`);
+}
+
+/* ===================== SYNC (same team key as CGT Estimate, own file) ===================== */
+const session = { token: '', conn: null, key: null, pin: '' };
+const te = new TextEncoder(), td = new TextDecoder();
+const toB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const fromB64 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+async function deriveKey(pin, saltB64) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: fromB64(saltB64), iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function seal(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))); return { iv: toB64(iv), ct: toB64(new Uint8Array(ct)) }; }
+async function unseal(key, box) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv) }, key, fromB64(box.ct)); return JSON.parse(td.decode(pt)); }
+async function lockTeamKey(pin, payload) { const salt = toB64(crypto.getRandomValues(new Uint8Array(16))); const box = await seal(await deriveKey(pin, salt), payload); return 'WB1.' + btoa(JSON.stringify({ s: salt, i: box.iv, c: box.ct })); }
+async function openTeamKey(pin, code) { const o = JSON.parse(atob(String(code).trim().replace(/^WB1\./, ''))); return unseal(await deriveKey(pin, o.s), { iv: o.i, ct: o.c }); }
+const OK_NAME = /^[A-Za-z0-9_.-]{1,100}$/, OK_PATH = /^[A-Za-z0-9_\/.-]{1,200}\.json$/;
+function gh(over) {
+  const saved = over || session.conn || {}, c = { ...CONFIG.github };
+  ['owner', 'repo', 'branch'].forEach(k => { if (saved[k]) c[k] = saved[k]; });
+  c.path = CONFIG.dataPath;
+  if (!c.owner && location.hostname.endsWith('.github.io')) c.owner = location.hostname.split('.')[0];
+  c.token = over && over.token !== undefined ? over.token : session.token;
+  return c;
+}
+function validConn(c) {
+  if (!OK_NAME.test(c.owner) || !OK_NAME.test(c.repo) || !OK_NAME.test(c.branch) || !OK_PATH.test(c.path) || c.path.includes('..')) throw new Error('Repository details contain invalid characters');
+  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(c.token)) throw new Error('That does not look like a GitHub access key');
+}
+const mode = () => { const c = gh(); return c.owner && c.repo && c.token ? 'live' : 'local'; };
+const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+async function ghGet(c = gh()) {
+  validConn(c);
+  const r = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${encPath(c.path)}?ref=${encodeURIComponent(c.branch)}`, { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${c.token}` }, cache: 'no-store' });
+  if (r.status === 404) return { sha: null, data: null };
+  if (r.status === 401) throw new Error('The team access key is invalid or was deleted — redo Team sync setup');
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`GitHub ${r.status}: ${j.message || r.statusText}`); }
+  const j = await r.json();
+  const text = j.content ? td.decode(fromB64(j.content.replace(/\s/g, ''))) : await (await fetch(j.download_url, { cache: 'no-store' })).text();
+  if (text.length > 60e6) throw new Error('Data file is unexpectedly large — refusing to load');
+  return { sha: j.sha, data: JSON.parse(text) };
+}
+async function ghPut(payload, sha, c = gh()) {
+  validConn(c);
+  const body = { message: `TRACES Report update · ${new Date().toLocaleString('en-IN')}`, content: toB64(te.encode(JSON.stringify(payload))), branch: c.branch };
+  if (sha) body.sha = sha;
+  const r = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${encPath(c.path)}`, { method: 'PUT', headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${c.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (r.status === 409) return { conflict: true };
+  if (r.status === 422) { const j = await r.json().catch(() => ({})); if (/sha|match|conflict/i.test(j.message || '')) return { conflict: true }; throw new Error(`GitHub 422: ${j.message}`); }
+  if (r.status === 404 || r.status === 403) throw new Error('GitHub blocked the save — the access key needs "Contents: Read and write" on the data repo');
+  if (r.status === 401) throw new Error('The access key is invalid or was deleted — redo Team sync setup');
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`GitHub ${r.status}: ${j.message || r.statusText}`); }
+  return { ok: true };
+}
+let pending = [], syncing = false, syncTimer = null, retryTimer = null, lastSync = null;
+function setSync(state, msg = '') {
+  const el = $('#sync'); if (!el) return; el.className = 'sync ' + state;
+  const txt = { local: 'This device only', pending: 'Unsaved changes', saving: 'Saving…', synced: 'Team synced' + (lastSync ? ' · ' + fmtTime(lastSync.toISOString()) : ''), error: 'Sync error' }[state];
+  el.querySelector('.t').textContent = txt; el.title = msg || txt;
+}
+const saveLocal = () => { if (session.key) seal(session.key, data).then(b => lsSet(K.data, { sealed: b })).catch(() => {}); };
+function stamp(d) { d.updatedAt = new Date().toISOString(); d.rev = uid(); }
+// Every change is a small function: run here at once, then again on the newest copy from GitHub, so parallel uploads never overwrite each other
+function commit(op0, msg) {
+  const by = localStorage.getItem(K.name) || '';
+  const op = d => { op0(d); d.updatedBy = by; d.colors = assignColors(d, d.colors); };
+  op(data); stamp(data); saveLocal(); render();
+  if (msg) toast(msg);
+  if (mode() === 'live') { pending.push(op); queueSync(); }
+}
+function queueSync(delay = 500) { clearTimeout(syncTimer); setSync('pending'); syncTimer = setTimeout(doSync, delay); }
+async function doSync() {
+  if (syncing || !pending.length || mode() !== 'live') return;
+  syncing = true; setSync('saving'); clearTimeout(retryTimer);
+  let failed = false;
+  try {
+    let done = false;
+    for (let attempt = 0; attempt < 4 && !done; attempt++) {
+      const remote = await ghGet(), n = pending.length, ops = pending.slice(0, n);
+      let merged;
+      if (remote.data) { merged = normalize(remote.data); ops.forEach(op => { try { op(merged); } catch (e) {} }); } else merged = clone(data);
+      merged = normalize(merged); stamp(merged);
+      const res = await ghPut(merged, remote.sha); if (res.conflict) continue;
+      const rest = pending.slice(n), next = clone(merged);
+      rest.forEach(op => { try { op(next); } catch (e) {} }); if (rest.length) stamp(next);
+      pending = rest; data = next; lastSync = new Date(); saveLocal(); render();
+      setSync(pending.length ? 'pending' : 'synced'); done = true;
+    }
+    if (!done) throw new Error('Someone else is saving at the same time — retrying');
+  } catch (e) {
+    failed = true; setSync('error', e.message);
+    if (Date.now() - (doSync.lastErr || 0) > 60000) { doSync.lastErr = Date.now(); toast('Not saved to team yet — will retry: ' + e.message, true); }
+    retryTimer = setTimeout(doSync, 15000);
+  }
+  syncing = false;
+  if (!failed && pending.length) queueSync(300);
+}
+async function pull(force = false, quiet = false) {
+  if (mode() === 'local') { setSync('local'); return; }
+  if (!force && (document.hidden || syncing || pending.length)) return;
+  try {
+    const r = await ghGet();
+    if (r.data && r.data.rev !== data.rev) { data = normalize(r.data); saveLocal(); render(); }
+    else if (!r.data) { stamp(data); await ghPut(data, null); }
+    lastSync = new Date(); setSync('synced');
+    if (force && !quiet) toast('Up to date');
+  } catch (e) { setSync('error', e.message); if (force && !quiet) toast(e.message, true); }
+}
+window.addEventListener('beforeunload', e => { if (pending.length) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ===================== ROUTER ===================== */
+const ui = { page: 'home', fa: null, q: '', person: '', open: new Set(), drawer: null, mq: '', mfa: '' };
+function routeFromHash() {
+  const h = location.hash.replace(/^#\/?/, ''), m = h.match(/^fa\/(\w+)/);
+  if (m && CONFIG.fas.some(x => x.id === m[1])) { ui.page = 'fa'; ui.fa = m[1]; }
+  else if (h === 'master') { ui.page = 'master'; ui.fa = null; }
+  else if (h === 'settings') { ui.page = 'settings'; ui.fa = null; }
+  else { ui.page = 'home'; ui.fa = null; }
+}
+const go = p => { location.hash = p ? '#/' + p : '#/'; };
+window.addEventListener('hashchange', () => { routeFromHash(); ui.q = ''; ui.person = ''; closeDrawer(); render(); window.scrollTo(0, 0); });
+
+/* ===================== RENDER ===================== */
+function render() {
+  const pg = $('#page'); if (!pg || !started) return;
+  $('#crumb').innerHTML = ui.page === 'home' ? '<b>Today</b>' : `<a data-act="home">Home</a>${ic('chevR', 14)}<b>${ui.page === 'master' ? 'Fund master' : ui.page === 'settings' ? 'Tax settings' : esc(faMeta(ui.fa).name)}</b>`;
+  if (ui.page === 'fa') renderFA(pg, ui.fa); else if (ui.page === 'master') renderMaster(pg); else if (ui.page === 'settings') renderSettings(pg); else renderHome(pg);
+  if (ui.drawer) renderDrawer();
+}
+function gauge(pct, done, cap) {
+  const col = done ? '#16a34a' : pct >= 50 ? '#2f5bea' : '#ea7c00';
+  return `<svg viewBox="0 0 200 118" class="gauge-svg" role="img" aria-label="${pct}%"><path d="M20 100 A80 80 0 0 1 180 100" pathLength="100" class="g-track"/>
+    <path d="M20 100 A80 80 0 0 1 180 100" pathLength="100" class="g-val" style="stroke:${col};stroke-dasharray:${pct > 0 ? pct : 0.001} 100;${pct > 0 ? '' : 'opacity:0'}"/>
+    <text x="100" y="88" class="g-num">${pct}<tspan class="g-pct">%</tspan></text><text x="100" y="112" class="g-cap">${cap}</text></svg>`;
+}
+const calcOf = f => fundCalc(f);
+function missText(c) { return c.countries.flatMap(k => [!k.hasNotional && `${CTRY[k.country].code} notional`, !k.hasTax && `${CTRY[k.country].code} tax report`].filter(Boolean)).join(', '); }
+function pendingByPerson(fa) {
+  const m = new Map();
+  fundsOf(fa).map(calcOf).filter(c => c && !c.complete).forEach(c => { const p = c.f.person || 'No person set'; if (!m.has(p)) m.set(p, []); m.get(p).push(c.f.code); });
+  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+function faStats(fa) {
+  const cs = fundsOf(fa).map(calcOf).filter(Boolean), done = cs.filter(c => c.complete).length;
+  return { n: cs.length, done, warn: cs.filter(c => c.complete && c.state !== 'ok').length, trades: cs.reduce((a, c) => a + c.countries.reduce((b, k) => b + k.rows.length, 0), 0), pct: cs.length ? Math.round(done / cs.length * 100) : 0 };
+}
+function renderHome(pg) {
+  const h = new Date().getHours(), greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const s = today().sale, calcs = s ? allCalcs() : [], done = calcs.filter(c => c.complete).length, ready = s && calcs.length > 0 && done === calcs.length, um = unmapped();
+  const byCur = {}; calcs.forEach(c => c.countries.forEach(k => { byCur[k.cur] = r2((byCur[k.cur] || 0) + k.tax); }));
+  const recs = s ? buildXml(calcs).count : 0;
+  pg.innerHTML = `
+    <div class="hello"><div class="eyebrow">TRACES · Trades for CGT Estimate</div><h2>${greet}${myName() ? ', ' + esc(myName()) : ''} 👋 Upload today's files</h2>
+      <p>Today is <b>${longDate()}</b>. One person loads the BLK <b>sale file</b>; then each person uploads the <b>notional statement</b> and <b>tax liability report</b> for their funds that have sells today. When every fund is in, download one XML for BlackRock.</p></div>
+    <div class="stepper">
+      <div class="stp ${s ? 'done' : 'now'}"><div class="n">${s ? ic('check', 16) : 1}</div><div><b>Sale file</b><span>${s ? esc(s.asof) + ' · ' + s.trades.filter(inScope).length + ' equity sells' : 'waiting'}</span></div></div>
+      <div class="stp ${!s ? '' : ready ? 'done' : 'now'}"><div class="n">${ready ? ic('check', 16) : 2}</div><div><b>Fund files</b><span>${s ? done + ' of ' + calcs.length + ' funds ready' : 'after the sale file'}</span></div></div>
+      <div class="stp ${ready ? 'now' : ''}"><div class="n">3</div><div><b>XML for BlackRock</b><span>${s ? recs + ' records' : '—'}</span></div></div></div>
+    <div class="strip" style="--sg:linear-gradient(135deg,#065f52,#14b8a6)">
+      <div class="s-ic">${ic('file', 22)}</div>
+      <div><div class="s-t">Step 1 · Today's sale file (BLK trade extract)</div><div class="s-s">${s ? `<b style="color:var(--ok)">${esc(s.file)}</b> · as of ${esc(s.asof)} · ${plural(s.trades.length, 'trade')} · <b>${s.trades.filter(inScope).length}</b> equity sells (Brazil / India) in ${plural(calcs.length + um.length, 'fund')}${s.trades.length - s.trades.filter(inScope).length ? ` · ${s.trades.length - s.trades.filter(inScope).length} ignored (not an equity sell in Brazil / India)` : ''} · loaded ${fmtTime(s.at)}${s.by ? ' by ' + esc(s.by) : ''}` : 'Not loaded yet — the funds to upload for today are taken from this file'}</div></div>
+      <div class="acts"><button class="btn ${s ? 'ghost' : 'primary'}" data-act="upload-many">${ic('upload', 15)} ${s ? 'Replace sale file' : 'Upload sale file'}</button></div></div>
+    ${um.length ? `<div class="warnbox" style="margin-top:12px">${ic('alert', 16)}<div><b>${plural(um.length, 'BLK FUND')} in the sale file are not in the Fund master</b> — their trades cannot be calculated: ${um.map(x => `<b>${esc(x.fund)}</b> (${esc(x.portfolio)}, ${x.n} sells)`).join(', ')}. <a data-act="go-master">Open Fund master</a> and put the BLK FUND against the right fund.</div></div>` : ''}
+    <div class="picks" style="margin-top:18px">${CONFIG.fas.map(fa => {
+      const st = faStats(fa.id), pp = pendingByPerson(fa.id), all = st.n > 0 && st.done === st.n;
+      return `<div class="pick" style="${faStyle(fa.id)}" data-act="open-fa" data-fa="${fa.id}">
+        <div class="pick-top"><div class="pick-ic">${ic(fa.icon, 24)}</div><div><div class="pick-name">${esc(fa.name)}</div><div class="pick-sub">${esc(fa.sub)}</div></div>
+          <span class="zone"><span class="d" style="background:${!s ? 'var(--faint)' : all || !st.n ? 'var(--ok-c)' : 'var(--warn-c)'}"></span>${!s ? 'Waiting for sale file' : !st.n ? 'No sells today' : all ? 'All uploaded' : `${st.n - st.done} pending`}</span></div>
+        <div class="pick-mid"><div class="gauge">${gauge(st.pct, all, 'funds ready')}</div>
+          <div class="pick-stats">${!s ? `<div class="ps-row"><span class="ids">Load the sale file first</span></div>` : pp.length ? pp.slice(0, 5).map(([p, ids]) => `<div class="ps-row"><b>${esc(p)}</b><span class="ids" title="${esc(ids.join(', '))}">${esc(ids.join(', '))}</span></div>`).join('') + (pp.length > 5 ? `<div class="ps-row"><span class="ids">+ ${pp.length - 5} more people</span></div>` : '')
+            : `<div class="ps-done">${ic('check', 16)} ${st.n ? 'Every fund with sells is in' : 'No equity sells for these funds today'}</div>`}</div></div>
+        <div class="pick-foot"><div class="pk"><div class="n">${st.n}</div><div class="l">Funds with sells</div></div><div class="pk"><div class="n">${st.trades}</div><div class="l">Sell trades</div></div>
+          <div class="pk"><div class="n">${st.done}</div><div class="l">Ready</div></div>${st.warn ? `<div class="pk"><div class="n" style="color:var(--bad)">${st.warn}</div><div class="l">With issues</div></div>` : ''}
+          <span class="pick-go">Open ${esc(fa.short)} ${ic('arrowR', 16)}</span></div></div>`;
+    }).join('')}</div>
+    <div class="strip" style="--sg:${ready ? 'linear-gradient(135deg,#15803d,#4ade80)' : 'linear-gradient(135deg,#b45309,#f59e0b)'}">
+      <div class="s-ic">${ic('sheet', 22)}</div>
+      <div><div class="s-t">Step 3 · TRACES XML for BlackRock (Interface 314 Plus)</div><div class="s-s">${!s ? 'Unlocks after the sale file is loaded' : ready ? `<b style="color:var(--ok)">All ${calcs.length} funds ready</b> · ${recs} records` : `${done} of ${calcs.length} funds ready · ${recs} records so far`}${Object.keys(byCur).length ? ' · CGT ' + Object.entries(byCur).map(([c, v]) => `<b>${esc(c)} ${f2(v)}</b>`).join(' · ') : ''}</div></div>
+      <div class="acts"><label class="vd">${ic('calendar', 15)} File date <input id="fileDate" value="${esc(fileDate())}" style="width:96px" maxlength="8" placeholder="yyyymmdd"></label>
+        <button class="btn ghost" data-act="dl-real" ${s ? '' : 'disabled'} title="Checking report in the BLACKROCK WORKING layout — Estimate Tax, Realized Positions (cost used for each sale), details of accumulated loss, Tax Rate Summary; Brazil sheets alongside">${ic('download', 15)} Checking report</button>
+        <button class="btn ${ready ? 'primary' : 'ghost'}" data-act="dl-xml" ${s ? '' : 'disabled'}>${ic('download', 15)} Download XML</button></div></div>
+    ${calcs.length ? sumTableHtml(calcs) : ''}`;
+}
+
+function sumTableHtml(calcs) {
+  const rows = summaryRows(calcs);
+  return `<section class="panel" style="margin-top:16px"><div class="sec-t" style="padding:14px 16px 0">${ic('sheet', 14)} CGT on today's trades — one line per fund and country<span style="flex:1"></span><span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500">Click a line for the working</span></div>
+    <div class="tw" style="margin:10px 16px 16px"><table class="rt"><thead><tr><th>Fund ID</th><th>Country</th><th class="r">Records</th><th class="r">Sale value</th><th class="r">Gain / (loss) today</th><th class="r">Pending loss after YTD gains</th><th class="r">Loss set off today</th><th class="r">Net taxable</th><th class="r">CGT today</th><th></th></tr></thead><tbody>
+    ${rows.map(x => `<tr class="click" data-act="view" data-fid="${x.f.id}"><td><b>${esc(x.f.code)}</b> <span style="color:var(--muted)">${esc(x.f.name.replace(/^ISHARES /, '').slice(0, 34))}</span></td><td><span class="ccode">${CTRY[x.k.country].code}</span> ${esc(x.k.cur)}</td>
+      <td class="r">${x.recs}${x.left ? ` <span style="color:var(--bad)">+${x.left} out</span>` : ''}</td><td class="r">${f2(x.sale)}</td><td class="r ${x.gain < 0 ? 'neg' : ''}">${f2(x.gain)}</td><td class="r">${f2(x.pend)}</td><td class="r">${f2(x.setoff)}</td><td class="r">${f2(x.taxable)}</td><td class="r"><b style="color:var(--brand)">${f2(x.net)}</b></td><td>${x.k.hasNotional && x.k.hasTax ? (x.alloc === x.net ? `<span class="st ok" style="height:22px">${ic('check', 11)} ties</span>` : '<span class="st bad" style="height:22px">check</span>') : '<span class="st warn" style="height:22px">files due</span>'}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function fundStatus(c, f) {
+  const s = today().sale;
+  if (!s) return `<span class="st none">No sale file</span>`;
+  if (!f.aladdin && !f.portfolio) return `<span class="st none" title="Put the BLK FUND or portfolio in the Fund master">No BLK FUND</span>`;
+  if (!c) return `<span class="st none">No sells today</span>`;
+  if (!c.complete) return `<span class="st pend" title="${esc(missText(c))}">${ic('clock', 14)} ${c.have} of ${c.need} files in</span>`;
+  if (c.state === 'fail') return `<span class="st bad">${ic('alert', 14)} Check</span>`;
+  if (c.state === 'warn') return `<span class="st pend">${ic('alert', 14)} Ready · warnings</span>`;
+  return `<span class="st ok">${ic('check', 14)} Ready</span>`;
+}
+function filtered(fa) {
+  const q = ui.q.trim().toLowerCase();
+  return fundsOf(fa).filter(f => (!ui.person || f.person === ui.person) && (!q || [f.code, f.name, f.person, f.aladdin, f.portfolio].some(x => String(x || '').toLowerCase().includes(q))));
+}
+function countryRow(f, k) {
+  const tl = k.tl;
+  return `<div class="crow"><span class="ccode">${CTRY[k.country].code}</span>
+    <div class="cr-main"><div class="cr-name">${k.country} · ${CTRY[k.country].method} · ${plural(k.rows.length, 'sell')} · sale value ${f2(k.totSale)} ${esc(k.cur)} · <span style="color:var(--brand)">CGT ${f2(k.tax)}</span></div>
+      <div class="ivs"><span><i>Notional</i>${k.hasNotional ? '✓' : '—'}</span><span><i>Tax report</i>${tl ? '✓' : k.hasTax ? 'typed' : '—'}</span>${k.rows.filter(r => r.status !== 'ok').length ? `<span style="background:var(--bad-soft);color:var(--bad)">${k.rows.filter(r => r.status !== 'ok').length} not calculated</span>` : ''}</div></div>
+    <span class="st ${k.state === 'ok' ? 'ok' : k.state === 'warn' ? 'pend' : 'bad'}">${ic(k.state === 'ok' ? 'check' : 'alert', 14)}</span></div>`;
+}
+function fundListHtml(fa) {
+  const all = fundsOf(fa), list = filtered(fa).map(f => ({ f, c: calcOf(f) })).sort((a, b) => (b.c ? 1 : 0) - (a.c ? 1 : 0));
+  if (!all.length) return `<div class="big-empty"><b>No funds yet</b>Add funds in the Fund master.<br><button class="btn primary" data-act="go-master">${ic('layers', 16)} Fund master</button></div>`;
+  if (!list.length) return `<div class="big-empty"><b>No fund matches your filter</b><button class="btn ghost" data-act="clear-filter">Clear filter</button></div>`;
+  return list.map(({ f, c }) => {
+    const open = ui.open.has(f.id), u = upOf(f), nFiles = u ? u.notional.length + Object.keys(u.tax).length : 0;
+    return `<section class="panel fund ${open ? 'open' : ''} ${f.person && pStyle(f.person) ? 'tinted' : ''}" style="${pStyle(f.person)}${c ? '' : ';opacity:.72'}">
+      <div class="fund-head" data-act="toggle-fund" data-fid="${f.id}"><span class="fchev">${ic('chevR', 18)}</span>
+        <div class="fh-main"><div class="fh-top"><span class="fidbig">${esc(f.code)}</span>${c ? c.countries.map(k => `<span class="ftype t-E">${CTRY[k.country].code}</span>`).join('') : ''}<span class="fname">${esc(f.name)}</span></div>
+          <div class="fh-sub"><span class="pchip">${ic('user', 12)} ${f.person ? esc(f.person) : 'No person set'}</span><span class="dot">·</span>BLK <b class="mono">${esc(f.aladdin || '—')}</b> ${esc(f.portfolio || '')}
+            ${c ? `<span class="dot">·</span>${plural(c.countries.reduce((a, k) => a + k.rows.length, 0), 'sell')}` : ''}${nFiles ? `<span class="dot">·</span>${ic('file', 12)} ${plural(nFiles, 'file')}` : ''}</div></div>
+        ${c ? `<button class="btn up sm" data-act="upload" data-fid="${f.id}" title="Upload ${esc(f.code)}'s notional and tax liability report">${ic('upload', 14)} ${c.complete ? 'Replace files' : 'Upload files'}</button>` : ''}
+        ${fundStatus(c, f)}
+        ${c ? `<button class="mini" data-act="view" data-fid="${f.id}" title="See the working">${ic('eye', 15)}</button>` : ''}
+        <button class="mini" data-act="edit-fund" data-fid="${f.id}" title="Edit fund">${ic('pencil', 14)}</button></div>
+      ${open ? `<div>${c ? c.countries.map(k => countryRow(f, k)).join('') : `<div class="crow" style="color:var(--muted)">${today().sale ? (f.aladdin ? 'No Brazil / India equity sells for this fund in today\'s sale file — nothing to upload.' : 'Put this fund\'s BLK FUND number in the Fund master.') : 'Load today\'s sale file first.'}</div>`}</div>` : ''}
+    </section>`;
+  }).join('');
+}
+function renderFA(pg, fa) {
+  const meta = faMeta(fa), s = faStats(fa), pp = pendingByPerson(fa), people = [...new Set(fundsOf(fa).map(f => f.person).filter(Boolean))].sort();
+  if (ui.person && !people.includes(ui.person)) ui.person = '';
+  const keep = document.activeElement && document.activeElement.id === 'fq';
+  pg.innerHTML = `
+    <div class="bar"><button class="btn ghost sm" data-act="home">${ic('arrowL', 15)} Home</button><span class="sp"></span>
+      ${CONFIG.fas.filter(x => x.id !== fa).map(x => `<button class="btn ghost sm" data-act="open-fa" data-fa="${x.id}">Switch to ${esc(x.short)} ${ic('arrowR', 14)}</button>`).join('')}
+      <button class="btn soft sm" data-act="dl-xml-fa" data-fa="${fa}" title="XML with ${esc(meta.short)} funds only">${ic('download', 15)} ${esc(meta.short)} XML</button>
+      <button class="btn ghost sm" data-act="upload-many" title="Pick many files — each goes to its fund by the Investor ID inside">${ic('upload', 15)} Upload many</button></div>
+    <div class="title"><div><h2 style="display:flex;align-items:center;gap:10px"><span class="fa-pill" style="${faStyle(fa)};height:28px;font-size:13px;padding:0 10px">${esc(meta.short)}</span>${esc(meta.name)}</h2>
+      <p>${today().sale ? `${plural(s.n, 'fund')} with equity sells today · <b>${s.done} of ${s.n}</b> ready · ${plural(s.trades, 'sell trade')}` : 'Load today\'s sale file on the home page first'}${s.warn ? ` · <b style="color:var(--bad)">${s.warn} with issues</b>` : ''}</p></div></div>
+    ${s.n && s.done === s.n ? `<div class="ready">${ic('check', 16)} Every ${esc(meta.short)} fund with sells is in</div>`
+      : pp.length ? `<div class="pend-panel"><div class="pend-t">${ic('clock', 13)} Pending upload · today</div><div class="pend-grid">${pp.map(([p, ids]) => `<div class="prow" style="${pStyle(p)}"><b>${esc(p)}</b><span>–</span><span class="ids">${ids.map(id => `<a data-act="pick-fund" data-q="${esc(id)}">${esc(id)}</a>`).join(', ')}</span></div>`).join('')}</div></div>` : ''}
+    <div class="filters"><div class="search">${ic('search', 16)}<input id="fq" type="search" placeholder="Search fund code, name, BLK FUND, portfolio…" value="${esc(ui.q)}" autocomplete="off"></div>
+      <select id="fp" class="sel"><option value="">All persons responsible</option>${people.map(x => `<option ${ui.person === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+    <div id="fundList">${fundListHtml(fa)}</div>`;
+  if (keep) { const i = $('#fq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+/* ===================== DRAWER: one fund's working ===================== */
+function openDrawer(fid) { ui.drawer = { fid }; renderDrawer(); $('#drawer').classList.add('show'); $('#scrim').classList.add('show'); }
+function closeDrawer() { ui.drawer = null; $('#drawer').classList.remove('show'); $('#scrim').classList.remove('show'); }
+const LBL = { ytdSt: 'Realised STCG so far (tax year)', ytdLt: 'Realised LTCG so far (tax year)', poolSt: 'Accumulated STCL (b/f + current year)', poolLt: 'Accumulated LTCL (b/f + current year)', ytd: 'Realised gain so far (month)', pool: 'Accumulated realised loss' };
+function stepsHtml(k) {
+  const isIn = k.country === 'India', cell = v => v === null || v === undefined ? '<td></td>' : typeof v === 'string' ? `<td class="r num">${esc(v.replace(/^%/, ''))}%</td>` : `<td class="r num ${v < 0 ? 'neg' : ''}">${f2(v)}</td>`;
+  return `<table class="steps wb"><thead><tr><th></th>${isIn ? '<th class="r">Long term</th><th class="r">Short term</th><th class="r">Total</th>' : '<th class="r">Gain / (loss)</th><th class="r">CGT</th>'}</tr></thead><tbody>
+    ${k.steps.map(s => `<tr class="${/CGT on today/.test(s[0]) ? 'b hl' : /Pending loss(es)? carried|Net taxable/.test(s[0]) ? 'b' : /^Loss|^Losses/.test(s[0]) ? 'mut' : ''}"><td>${esc(s[0])}</td>${s.slice(1).map(cell).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function renderDrawer() {
+  const f = FD(data, ui.drawer.fid); if (!f) { closeDrawer(); return; }
+  const c = calcOf(f), u = upOf(f), el = $('#drawer'); el.setAttribute('style', faStyle(f.fa));
+  let body = '';
+  if (!c) body = `<div class="d-empty">No equity sells for this fund in today's sale file.</div>`;
+  else c.countries.forEach(k => {
+    const isIn = k.country === 'India', key = fkey(f) + '|' + k.country, ov = today().over[key] || {};
+    body += `<div class="sec-t"><span class="ccode">${CTRY[k.country].code}</span> ${k.country} · ${CTRY[k.country].method} · ${esc(k.cur)}<span style="flex:1"></span><span style="text-transform:none;letter-spacing:0;color:var(--text)">CGT on today’s trades <b>${f2(k.tax)}</b></span></div>
+      ${k.checks.map(([s, m]) => `<div class="${s === 'ok' ? 'okbox' : s === 'warn' ? 'warnbox' : 'errbox'}">${ic(s === 'ok' ? 'check' : 'alert', 15)}<span>${m}</span></div>`).join('')}
+      <div class="cg2"><div class="mcard"><div class="mc-h">From the estimate tax report</div><div class="hint" style="margin-bottom:8px">Accumulated losses and year-to-date realised gains. Type a figure to override; clear it to use the report.</div>
+        ${Object.keys(k.pos).map(p => `<label class="pool"><span>${LBL[p]}</span><input class="inp num" data-act="pool" data-key="${esc(key)}" data-k="${p}" value="${ov[p] !== undefined ? esc(ov[p]) : ''}" placeholder="${k.pos[p].toFixed(2)}"><em class="${k.src[p]}">${k.src[p] === 'manual' ? 'typed' : k.src[p] === 'report' ? 'report' : 'none'}</em></label>`).join('')}
+        ${k.tl ? `<details class="hint" style="margin-top:6px"><summary>Columns read from the report</summary>${k.tl.lines.map(l => `<div class="mono" style="font-size:11px">${esc(l)}</div>`).join('')}</details>` : ''}</div>
+      <div class="mcard"><div class="mc-h">Set-off and CGT on today’s trades</div>${stepsHtml(k)}</div></div>
+      <div class="tw" style="margin:12px 0 22px"><table class="rt"><thead><tr><th>INVNUM</th><th>ETF order id</th><th>Security</th><th>Match</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Sale value</th>${isIn ? '<th class="r">Cost (FIFO)</th><th class="r">ST gain</th><th class="r">LT gain</th>' : '<th class="r">WAC</th><th class="r">Cost</th><th class="r">Gain</th>'}<th class="r">Share</th><th class="r">CGT</th></tr></thead><tbody>
+        ${k.rows.map(r => `<tr><td class="mono">${esc(r.t.invnum)}</td><td class="mono">${r.t.orderId ? esc(r.t.orderId) : '—'}</td><td><b>${esc(r.t.ticker)}</b> <span style="color:var(--muted)">${esc(r.t.desc)}</span>${r.pieces.length ? `<div class="lots">${r.pieces.map(p => `<span>${fq(p.q)} @ ${p.unit.toFixed(2)} · ${dmy(p.date)}<i class="${p.term}">${p.term}</i></span>`).join('')}</div>` : ''}${r.status !== 'ok' ? `<div style="color:var(--bad);font-weight:600;font-size:11.5px">${esc(r.msg)}</div>` : ''}${r.note ? `<div style="color:var(--warn);font-size:11.5px">${esc(r.note)}</div>` : ''}</td>
+          <td>${esc(r.by || '—')}</td><td class="r">${fq(r.t.qty)}</td><td class="r">${r.t.price.toFixed(2)}</td><td class="r">${f2(r.sale)}</td>
+          ${isIn ? `<td class="r">${f2(r.cost)}</td><td class="r ${r.stG < 0 ? 'neg' : ''}">${f2(r.stG)}</td><td class="r ${r.ltG < 0 ? 'neg' : ''}">${f2(r.ltG)}</td>` : `<td class="r">${r.wac ? f4(r.wac) : '—'}</td><td class="r">${f2(r.cost)}</td><td class="r ${r.gain < 0 ? 'neg' : ''}">${f2(r.gain)}</td>`}
+          <td class="r">${pct(r.share || 0)}</td><td class="r"><b style="color:var(--brand)">${f2(r.cgt || 0)}</b></td></tr>`).join('')}
+        <tr class="tot"><td colspan="6">Total</td><td class="r">${f2(k.totSale)}</td>${isIn ? `<td class="r">${f2(r2(k.rows.reduce((a, r) => a + r.cost, 0)))}</td><td class="r">${f2(k.tST)}</td><td class="r">${f2(k.tLT)}</td>` : `<td></td><td class="r">${f2(r2(k.rows.reduce((a, r) => a + r.cost, 0)))}</td><td class="r">${f2(k.tG)}</td>`}<td class="r">100%</td><td class="r"><b>${f2(k.tax)}</b></td></tr></tbody></table></div>`;
+  });
+  const files = u ? [...u.notional.map(n => ({ kind: 'Notional', ...n, sub: (n.countries || []).join(' + ') })), ...Object.values(u.tax).map(x => ({ kind: 'Tax liability', ...x, sub: x.country }))] : [];
+  el.innerHTML = `<div class="d-head"><div class="d-ic">${ic('sheet', 24)}</div>
+      <div class="d-who"><div class="d-name">${esc(f.code)} · BLK ${esc(f.aladdin || '—')}</div><div class="d-role">${esc(f.name)}</div>
+        <div class="d-meta"><span class="tag">${esc(faMeta(f.fa).name)}</span><span class="tag">${ic('user', 12)} ${esc(f.person || 'No person set')}</span><span class="tag">Post as ${esc(f.postAs || '—')}</span></div></div>
+      <button class="x-btn" data-act="close-drawer" title="Close">${ic('x', 18)}</button></div>
+    <div class="d-body">${files.length ? `<div class="sec-t">Files uploaded today</div>${files.map(x => `<div class="res res-ok">${ic('file', 15)}<div><b>${esc(x.file)}</b><span>${x.kind} · ${esc(x.sub)} · Investor ID ${esc(x.investorId || '—')} · ${fmtTime(x.at)}${x.by ? ' · ' + esc(x.by) : ''}</span></div></div>`).join('')}<div style="height:14px"></div>` : ''}${body}</div>
+    <div class="d-foot">${u ? `<button class="btn danger sm" data-act="rm-upload" data-fid="${f.id}">${ic('trash', 14)} Remove today's files</button>` : ''}<span class="sp"></span>
+      <button class="btn primary" data-act="upload" data-fid="${f.id}">${ic('upload', 15)} Upload files</button></div>`;
+}
+
+/* ===================== FUND MASTER ===================== */
+function renderMaster(pg) {
+  if (ui.mtab === 'map') { renderMapping(pg); return; }
+  const q = ui.mq.trim().toLowerCase(), fa = ui.mfa;
+  const list = ordered().filter(f => (!fa || f.fa === fa) && (!q || [f.code, f.name, f.person, f.aladdin, f.portfolio, f.postAs].some(x => String(x || '').toLowerCase().includes(q))));
+  const keep = document.activeElement && document.activeElement.id === 'mq';
+  const inp = (f, k, w, ph) => `<input class="mi" style="width:${w}" data-mf="${f.id}" data-k="${k}" value="${esc(f[k])}" placeholder="${ph}" autocomplete="off" spellcheck="false">`;
+  pg.innerHTML = `<div class="bar"><button class="btn ghost sm" data-act="home">${ic('arrowL', 15)} Home</button><span class="sp"></span><button class="btn primary sm" data-act="m-add">${ic('plus', 15)} Add fund</button></div>
+    <div class="title"><div><h2>Fund master</h2><p>${plural(data.funds.length, 'fund')} · changes save for the whole team as you type. <b>Fund code</b> = the "Investor ID" on the notional and tax liability report · <b>BLK FUND</b> and portfolio come from the sale file (a trade is linked by BLK FUND, or by portfolio name when FUND is blank here) · <b>Post as</b> = EXTERNAL_ACCOUNT_ID in the XML · <b>IN STCG % / LTCG %</b> = India rates for this fund (blank = default in Tax settings).</p></div></div>
+    ${masterTabs()}
+    <div class="filters"><div class="search">${ic('search', 16)}<input id="mq" type="search" placeholder="Search…" value="${esc(ui.mq)}" autocomplete="off"></div>
+      <select id="mfa" class="sel"><option value="">Both accountants</option>${CONFIG.fas.map(x => `<option value="${x.id}" ${fa === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="cmp-wrap" style="max-height:none"><table class="rt mt"><thead><tr><th>FA</th><th>Fund code (Investor ID)</th><th>Fund name</th><th>Person</th><th>BLK FUND</th><th>Portfolio</th><th>Post as</th><th title="India STCG rate % incl. surcharge and cess — blank = Tax settings default">IN STCG %</th><th title="India LTCG rate % incl. surcharge and cess — blank = Tax settings default">IN LTCG %</th><th></th></tr></thead><tbody>
+      ${list.map(f => `<tr><td><select class="mi" data-mf="${f.id}" data-k="fa">${CONFIG.fas.map(x => `<option value="${x.id}" ${f.fa === x.id ? 'selected' : ''}>${x.short}</option>`).join('')}</select></td>
+        <td>${inp(f, 'code', '110px', 'e.g. 827835')}</td><td style="width:30%">${inp(f, 'name', '100%', 'Fund name')}</td><td>${inp(f, 'person', '110px', 'Person')}</td>
+        <td>${inp(f, 'aladdin', '90px', 'e.g. 37094')}</td><td>${inp(f, 'portfolio', '120px', 'e.g. ISCNRGTTL')}</td><td>${inp(f, 'postAs', '100px', 'e.g. EGSD')}</td><td>${inp(f, 'inSt', '70px', String(data.settings.inSt))}</td><td>${inp(f, 'inLt', '70px', String(data.settings.inLt))}</td>
+        <td><button class="mini del" data-act="m-del" data-fid="${f.id}" title="Delete fund">${ic('trash', 14)}</button></td></tr>`).join('') || `<tr><td colspan="10" style="text-align:center;padding:30px;color:var(--muted)">No fund matches.</td></tr>`}
+    </tbody></table></div>`;
+  if (keep) { const i = $('#mq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+const masterTabs = () => `<div class="seg" style="margin-bottom:14px"><button class="${ui.mtab !== 'map' ? 'on' : ''}" data-act="mtab" data-t="funds">${ic('layers', 14)} Funds</button><button class="${ui.mtab === 'map' ? 'on' : ''}" data-act="mtab" data-t="map">${ic('link', 14)} Column mapping</button></div>`;
+/* Column mapping: what the tool reads ↔ heading / tag in the input file */
+function outputHtml() {
+  const outs = data.out, calcs = today().sale ? allCalcs() : [], ex = calcs.flatMap(c => c.countries.flatMap(k => k.rows.filter(r => r.status === 'ok').map(r => ({ r, f: c.f }))))[0];
+  const tagsInFile = today().sale ? new Set(today().sale.tags || []) : null;
+  const prev = o => { if (!ex) return '<span style="color:var(--faint)">—</span>';
+    if (o.src === 'esp') return ex.r.t.esp ? `<span class="mono" style="font-size:11.5px">${esc(ex.r.t.esp.id1)} · ${esc(ex.r.t.esp.id2)} · ESP</span>` : '<span style="color:var(--faint)">no ESP on this trade</span>';
+    const v = outValue(o, ex.r, ex.f); return v === '' ? '<span class="st bad" style="height:22px">empty</span>' : `<span class="mono" style="font-size:12px">${esc(v)}</span>`; };
+  return `<section class="panel"><div class="sec-t" style="padding:14px 16px 0">${ic('download', 14)} Output · Interface 314 Plus XML — tag logic (in this order)<span style="flex:1"></span>
+      <button class="btn ghost sm" data-act="out-add" style="text-transform:none;letter-spacing:0">${ic('plus', 13)} Add output tag</button><button class="btn ghost sm" data-act="out-reset" style="text-transform:none;letter-spacing:0">${ic('refresh', 13)} Reset to BLK format</button></div>
+    <div class="tw" style="margin:10px 16px 0"><table class="rt mt"><thead><tr><th>Header attribute (CF_TRANSACTIONS)</th><th>Value comes from</th><th>Preview</th></tr></thead><tbody>
+      <tr><td class="mono"><b>ASOF_DATE</b></td><td>Input /@ASOF_DATE (sale file)</td><td class="mono">${esc(today().sale ? today().sale.asof : '—')}</td></tr>
+      <tr><td class="mono"><b>CREATE_DATE</b></td><td><select class="mi" data-setk="createSrc"><option value="input" ${data.settings.createSrc !== 'file' ? 'selected' : ''}>Input /@CREATE_DATE (sale file)</option><option value="file" ${data.settings.createSrc === 'file' ? 'selected' : ''}>File date on the home page (trade date + 1)</option></select></td><td class="mono">${esc(today().sale ? createDate() : '—')}</td></tr>
+      <tr><td class="mono"><b>RECORDS</b></td><td>Number of CF_TRANSACTION records written</td><td class="mono">${today().sale ? buildXml(calcs).count : '—'}</td></tr></tbody></table></div>
+    <div class="hint" style="padding:8px 16px 0">Each CF_TRANSACTION gets the tags below.${ex ? ` Preview = first record (INVNUM ${esc(ex.r.t.invnum)}).` : ' Load the sale file and fund files to see a preview.'}</div>
+    <div class="tw" style="margin:10px 16px 16px"><table class="rt mt"><thead><tr><th></th><th>In output</th><th>Output tag</th><th>Value comes from</th><th>Input tag / fixed value</th><th>Preview</th><th></th></tr></thead><tbody>
+    ${outs.map((o, i) => `<tr style="${o.on ? '' : 'opacity:.5'}"><td style="width:1%;white-space:nowrap"><button class="mini" data-act="out-move" data-i="${i}" data-dir="-1" title="Move up">${ic('chevU', 13)}</button><button class="mini" data-act="out-move" data-i="${i}" data-dir="1" title="Move down">${ic('chevD', 13)}</button></td>
+      <td><input type="checkbox" data-outi="${i}" data-outk="on" ${o.on ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--brand-2)"></td>
+      <td><input class="mi mono" style="width:190px;font-weight:700" data-outi="${i}" data-outk="tag" value="${esc(o.tag)}" spellcheck="false"></td>
+      <td><select class="mi" data-outi="${i}" data-outk="src">${Object.entries(OUTSRC).map(([k, l]) => `<option value="${k}" ${o.src === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td>
+      <td>${o.src === 'tag' || o.src === 'fixed' ? `<input class="mi mono ${o.src === 'tag' && tagsInFile && o.val && !o.val.split('|').some(x => tagsInFile.has(x.trim())) ? 'bad' : ''}" style="width:230px" data-outi="${i}" data-outk="val" value="${esc(o.val)}" placeholder="${o.src === 'tag' ? 'e.g. TRD_CURRENCY' : 'text'}" spellcheck="false">` : `<span style="color:var(--faint)">${o.src === 'cgt' ? 'calculated by the tool' : o.src === 'postAs' ? 'Fund master' : 'TRD_EXTID where TYPE = ESP'}</span>`}</td>
+      <td>${prev(o)}</td><td><button class="mini del" data-act="out-del" data-i="${i}" title="Remove">${ic('trash', 13)}</button></td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function lastTax() { let best = null; Object.values(today().uploads).forEach(u => Object.values(u.tax).forEach(x => { if (!best || x.at > best.at) best = x; })); return best; }
+function ignoredHtml(g) {
+  const sale = today().sale, nt = lastNotionalCols(), tx = lastTax();
+  let src = '', used = [], all = [];
+  if (g === 'sale' && sale) { src = sale.file; used = Object.values(sale.found); all = sale.tags || []; if (sale.found.extId) used = used.concat(all.filter(x => up(x).startsWith(up(sale.found.extId)))); }
+  if (g === 'notional' && nt) { src = nt.file; used = Object.values(nt.cols); all = nt.heads || []; }
+  if (g === 'tax' && tx) { src = tx.file; used = []; all = tx.skipped || []; }
+  if (g === 'reports') { const rs = []; Object.values(today().uploads).forEach(u => { u.notional.forEach(n => rs.push(n.file)); Object.values(u.tax).forEach(x => rs.push(`${x.file} → ${x.report || 'tax report'}`)); });
+    return `<div class="ign"><b>How each file is recognised</b><span style="color:var(--faint)">By the "ReportName :" line inside the file; if a file has none, by its file name. The fund is the "Investor ID :" line inside; if missing, a fund code in the file name (e.g. …__EGZQ.xml).</span></div>`; }
+  if (!src) return `<div class="ign"><b>Columns ignored</b><span style="color:var(--faint)">Upload a ${g === 'sale' ? 'sale file' : g === 'notional' ? 'notional' : 'tax liability report'} to see which of its ${g === 'tax' ? 'lines' : 'columns'} are ignored.</span></div>`;
+  const usedU = new Set(used.map(up)), ign = [...new Set(all)].filter(x => !usedU.has(up(x)));
+  return `<div class="ign"><b>Columns in ${esc(src)} — used ${g === 'tax' ? (tx.lines || []).length : used.length} · ignored ${ign.length}</b>
+    <div class="chips">${g !== 'tax' ? [...new Set(all)].filter(x => usedU.has(up(x))).map(x => `<span class="chip used">${ic('check', 11)} ${esc(x)}</span>`).join('') : ''}${ign.map(x => `<span class="chip ign-c">${esc(x)} <i>Ignored</i></span>`).join('') || '<span style="color:var(--faint)">nothing ignored</span>'}</div>
+    <div class="hint">${g === 'tax' ? 'Unrealised, bond, tax-paid and currency columns are ignored — only realised-so-far, loss pools and rates are read.' : 'Ignored = in the file but not read by the tool. To use one, type its heading against the right field above.'}</div></div>`;
+}
+function lastNotionalCols() { let best = null; Object.values(today().uploads).forEach(u => u.notional.forEach(n => { if (!best || n.at > best.at) best = n; })); return best; }
+function renderMapping(pg) {
+  const m = data.map, sale = today().sale, nt = lastNotionalCols(), def = defMap();
+  const seen = (g, k) => g === 'sale' ? (sale ? (sale.found[k] ? `<span class="st ok" style="height:24px">${ic('check', 12)} ${esc(sale.found[k])}</span>` : (['sellValue', 'equityValue', 'brValue', 'inValue', 'espValue', 'trade'].includes(k) ? '<span style="color:var(--faint)">value</span>' : '<span class="st bad" style="height:24px">not found</span>')) : '<span style="color:var(--faint)">no sale file today</span>')
+    : g === 'notional' ? (nt ? (nt.cols[k] ? `<span class="st ok" style="height:24px">${ic('check', 12)} ${esc(nt.cols[k])}</span>` : /Label$/.test(k) ? '<span style="color:var(--faint)">header line</span>' : '<span class="st bad" style="height:24px">not found</span>') : '<span style="color:var(--faint)">no notional today</span>') : '<span style="color:var(--faint)">—</span>';
+  pg.innerHTML = `<div class="bar"><button class="btn ghost sm" data-act="home">${ic('arrowL', 15)} Home</button><span class="sp"></span><button class="btn ghost sm" data-act="map-reset">${ic('refresh', 15)} Reset all to default</button></div>
+    <div class="title"><div><h2>Fund master</h2><p>Column mapping · type the heading (or XML tag) exactly as it appears in the input file. Several alternatives can be given with <b>|</b> — the first one found is used. Saved for the whole team; applies to files uploaded after the change (re-upload to apply to today's files).</p></div></div>
+    ${masterTabs()}
+    ${Object.entries(MAPDEF).map(([g, d]) => `<section class="panel"><div class="sec-t" style="padding:14px 16px 0">${ic(g === 'sale' ? 'file' : 'sheet', 14)} ${esc(d.title)}</div>
+      <div class="tw" style="margin:10px 16px 16px"><table class="rt mt"><thead><tr><th>What the tool reads</th><th>Used for</th><th style="width:34%">Heading / tag in the input file</th><th>Default</th><th>${g === 'sale' ? 'In today\'s sale file' : g === 'notional' ? 'In the latest notional' : ''}</th></tr></thead><tbody>
+      ${d.items.map(([k, what, used]) => `<tr><td><b>${esc(what)}</b></td><td style="color:var(--muted)">${esc(used)}</td>
+        <td><input class="mi ${m[g][k] !== def[g][k] ? 'chg' : ''}" style="width:100%" data-mapg="${g}" data-mapk="${k}" value="${esc(m[g][k])}" spellcheck="false"></td>
+        <td class="mono" style="color:var(--faint);font-size:11.5px">${esc(def[g][k])}${m[g][k] !== def[g][k] ? ` <button class="mini" style="display:inline-grid;width:22px;height:22px" data-act="map-def" data-g="${g}" data-k="${k}" title="Back to default">${ic('refresh', 12)}</button>` : ''}</td>
+        <td>${seen(g, k)}</td></tr>`).join('')}</tbody></table></div>${ignoredHtml(g)}</section>`).join('')}
+    ${outputHtml()}`;
+}
+
+/* ===================== TAX SETTINGS ===================== */
+function renderSettings(pg) {
+  const s = data.settings, fld = (k, l, n, step = '0.01') => `<div class="f"><label>${l}</label><input class="inp" type="number" step="${step}" data-setk="${k}" value="${esc(s[k])}">${n ? `<div class="hint">${n}</div>` : ''}</div>`;
+  pg.innerHTML = `<div class="bar"><button class="btn ghost sm" data-act="home">${ic('arrowL', 15)} Home</button><span class="sp"></span><button class="btn ghost sm" data-act="reset-set">Reset to defaults</button></div>
+    <div class="title"><div><h2>Tax settings</h2><p>For the whole team. Applies to every fund.</p></div></div>
+    <section class="panel" style="padding:18px 20px">
+      <div class="sgrid"><div class="f"><label>Sale value basis</label><select class="inp" data-setk="basis"><option value="gross" ${s.basis === 'gross' ? 'selected' : ''}>Gross: TRD_PRINCIPAL</option><option value="net" ${s.basis === 'net' ? 'selected' : ''}>Net: principal less TRD_OTHER_FEE</option></select><div class="hint">Used for the gain and for allocating the tax</div></div></div>
+      <div class="sec-t" style="margin-top:8px"><span class="ccode">BR</span> Brazil · weighted average cost</div><div class="sgrid">${fld('brRate', 'CGT rate %', 'On taxable gain after loss set-off')}</div>
+      <div class="sec-t" style="margin-top:8px"><span class="ccode">IN</span> India · FIFO</div><div class="sgrid">${fld('inSt', 'STCG rate % (incl. surcharge &amp; cess)', 'Default for all funds · 21.84 = 20 × 1.05 × 1.04 · change per fund in Fund master')}${fld('inLt', 'LTCG rate % (incl. surcharge &amp; cess)', 'Default for all funds · 13.65 = 12.5 × 1.05 × 1.04')}${fld('ltMonths', 'Long term after (months)', 'Held more than this = LT', '1')}</div>
+      <div class="note"><b>Method (realised only, unrealised ignored)</b><ol><li>Accumulated losses from the estimate tax report are first set off against the year-to-date gains of that report; a year-to-date loss is added to the losses</li><li>India: today's STCL against today's LTCG (inter se)</li><li>The losses still pending are set off against today's TRACES gains — LTCL against LTCG only; STCL against STCG first, then LTCG</li><li>India FIFO: lots bought before 1 Feb 2018 and sold long term use the higher of cost and the lower of the 31/01/2018 rate (from the notional) and the sale price</li><li>Tax on today's net gain is allocated to the sale trades (one XML record per INVNUM) in proportion to sale value</li></ol></div>
+    </section>`;
+}
+
+/* ===================== MODALS / TOAST ===================== */
+function openModal(html) { const m = $('#modal'); m.onkeydown = null; m.classList.remove('wide-m'); m.innerHTML = html; $('#modalWrap').classList.add('show'); }
+function closeModal() { $('#modalWrap').classList.remove('show'); }
+function confirmBox(title, text, okLabel = 'Delete') {
+  return new Promise(res => {
+    openModal(`<div class="mh"><div class="m-ic" style="background:linear-gradient(135deg,#fb7185,#c81e1e)">${ic('alert', 18)}</div><div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></div><div class="mf"><button class="btn ghost" id="cNo">Cancel</button><button class="btn red" id="cYes">${esc(okLabel)}</button></div>`);
+    $('#cNo').onclick = () => { closeModal(); res(false); }; $('#cYes').onclick = () => { closeModal(); res(true); };
+  });
+}
+function toast(msg, err) {
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : '');
+  t.innerHTML = ic(err ? 'alert' : 'check', 16) + `<span>${esc(msg)}</span>`;
+  $('#toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, err ? 4500 : 2600);
+}
+const myName = () => localStorage.getItem(K.name) || '';
+function editFund(fid) {
+  const f = FD(data, fid), people = [...new Set(data.funds.map(x => x.person).filter(Boolean))].sort();
+  openModal(`<div class="mh"><div class="m-ic">${ic('pencil', 18)}</div><div><h3>Edit fund ${esc(f.code)}</h3><p>${esc(f.name)}</p></div><button class="icon-btn" data-act="close-modal">${ic('x', 18)}</button></div>
+    <div class="mb">${[['person', 'Person responsible', 'e.g. Riya'], ['aladdin', 'BLK FUND (sale file)', 'e.g. 37094'], ['portfolio', 'Portfolio name (sale file)', 'e.g. ISCNRGTTL'], ['postAs', 'Post as EXTERNAL_ACCOUNT_ID', 'e.g. EGSD']].map(([k, l, ph]) => `<div class="f"><label>${l}</label><input class="inp" id="ef-${k}" value="${esc(f[k])}" placeholder="${ph}" ${k === 'person' ? 'list="dl-people"' : ''}></div>`).join('')}
+      <datalist id="dl-people">${people.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
+    <div class="mf"><button class="btn ghost" data-act="close-modal">Cancel</button><button class="btn primary" id="efOk">${ic('check', 15)} Save</button></div>`);
+  $('#efOk').onclick = () => { const v = {}; ['person', 'aladdin', 'portfolio', 'postAs'].forEach(k => v[k] = clean($('#ef-' + k).value, 60)); closeModal(); commit(d => { const x = FD(d, fid); if (x) Object.assign(x, v); }, 'Fund updated'); };
+}
+function openSettings() {
+  const m = mode();
+  openModal(`<div class="mh"><div class="m-ic">${ic('settings', 18)}</div><div><h3>Settings</h3><p>Your name, team sharing, tax settings</p></div><button class="icon-btn" data-act="close-modal">${ic('x', 18)}</button></div>
+    <div class="mb"><div class="f"><label>Your name (shown next to your uploads)</label><div style="display:flex;gap:8px"><input class="inp" id="s-name" maxlength="60" value="${esc(myName())}" placeholder="e.g. Smit" style="flex:1"><button class="btn soft sm" data-act="save-name">${ic('check', 14)} Save</button></div></div>
+      <div class="hr"></div>
+      <div class="conn ${m === 'live' ? 'ok' : 'bad'}">${ic(m === 'live' ? 'check' : 'alert', 15)} ${m === 'live' ? 'Team sharing is ON — everyone sees every upload' : 'Team sharing did not open with this PIN — uploads stay on this computer'}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary sm" data-act="go-settings">${ic('settings', 14)} Tax settings</button><button class="btn ghost sm" data-act="go-master">${ic('layers', 14)} Fund master</button>
+        <button class="btn ghost sm" data-act="lock">${ic('lock', 14)} Lock now</button><button class="btn danger sm" data-act="clear-today">${ic('trash', 14)} Clear today's files</button></div></div>
+    <div class="mf"><button class="btn primary" data-act="close-modal">Done</button></div>`);
+}
+
+/* ===================== EVENTS ===================== */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'fq') { ui.q = t.value; $('#fundList').innerHTML = fundListHtml(ui.fa); return; }
+  if (t.id === 'mq') { ui.mq = t.value; render(); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'upFile' && t.files.length) { handleUploads([...t.files], ui.uploadFid); return; }
+  if (t.id === 'fp') { ui.person = t.value; $('#fundList').innerHTML = fundListHtml(ui.fa); return; }
+  if (t.id === 'mfa') { ui.mfa = t.value; render(); return; }
+  if (t.dataset.mf && (t.dataset.k === 'inSt' || t.dataset.k === 'inLt') && t.value.trim() !== '' && !(+t.value > 0 && +t.value < 100)) { toast('Enter a rate between 0 and 100, or leave blank for the default', true); return; }
+  if (t.dataset.mf) { const v = t.tagName === 'SELECT' ? t.value : clean(t.value, t.dataset.k === 'name' ? 160 : 60), fid = t.dataset.mf, k = t.dataset.k;
+    if (k === 'code' && data.funds.some(f => f.id !== fid && sameId(f.code, v))) { toast(`Fund code ${v} already exists`, true); render(); return; }
+    commit(d => { const x = FD(d, fid); if (x) x[k] = v; }, 'Saved'); return; }
+  if (t.dataset.outi !== undefined) { const i = +t.dataset.outi, k = t.dataset.outk; let v = k === 'on' ? t.checked : t.value.trim();
+    if (k === 'tag' && !TAG_RE.test(v)) { toast('Output tag: letters, digits and _ only, e.g. TRADE_DATE', true); render(); return; }
+    commit(d => { d.out = cleanOut(d.out); const o = d.out[i]; if (!o) return; o[k] = v; if (k === 'src' && v !== 'tag' && v !== 'fixed') o.val = ''; }, 'Output tag logic saved for the whole team'); return; }
+  if (t.dataset.mapg) { const g = t.dataset.mapg, k = t.dataset.mapk, v = clean(t.value, 200); if (!v) { toast('Heading cannot be empty — use the default button instead', true); render(); return; }
+    commit(d => { d.map = cleanMap(d.map); d.map[g][k] = v; }, 'Column mapping saved for the whole team'); return; }
+  if (t.dataset.setk) { const k = t.dataset.setk, v = k === 'basis' || k === 'createSrc' ? t.value : +t.value; if (k !== 'basis' && !Number.isFinite(v)) { toast('Enter a number', true); return; } commit(d => { d.settings = cleanSet({ ...d.settings, [k]: v }); }, 'Tax setting saved for the whole team'); return; }
+  if (t.dataset.act === 'pool') { const key = t.dataset.key, k = t.dataset.k, raw = t.value.trim().replace(/,/g, '');
+    if (raw !== '' && !Number.isFinite(+raw)) { toast('Enter a number', true); return; }
+    commit(d => { const day = dayOf(d, DAY), o = (day.over[key] = day.over[key] || {}); if (raw === '') delete o[k]; else o[k] = +raw; }, raw === '' ? 'Override cleared — using the report' : 'Loss figure saved'); return; }
+  if (t.dataset.act === 'period') { const key = t.dataset.key, v = t.value; commit(d => { const day = dayOf(d, DAY), o = (day.over[key] = day.over[key] || {}); if (v) o.period = v; else delete o.period; }, 'Tax period saved'); return; }
+  if (t.id === 'fileDate') { const v = t.value.trim(); if (!/^\d{8}$/.test(v)) { toast('Use yyyymmdd, e.g. 20261202', true); return; } commit(d => { dayOf(d, DAY).fileDate = v; }, 'File date saved'); }
+});
+document.addEventListener('click', async e => {
+  if (e.target === $('#modalWrap')) { closeModal(); return; }
+  const a = e.target.closest('[data-act]'); if (!a || a.closest('#lock')) return;
+  const act = a.dataset.act, fid = a.dataset.fid;
+  switch (act) {
+    case 'home': closeModal(); go(''); break;
+    case 'open-fa': go('fa/' + a.dataset.fa); break;
+    case 'go-master': closeModal(); ui.mtab = 'funds'; go('master'); break;
+    case 'go-settings': closeModal(); go('settings'); break;
+    case 'toggle-fund': if (e.target.closest('button')) break; ui.open.has(fid) ? ui.open.delete(fid) : ui.open.add(fid); render(); break;
+    case 'clear-filter': ui.q = ''; ui.person = ''; render(); break;
+    case 'pick-fund': ui.q = a.dataset.q; ui.person = ''; render(); break;
+    case 'upload': e.stopPropagation(); ui.uploadFid = fid; $('#upFile').value = ''; $('#upFile').click(); break;
+    case 'upload-many': ui.uploadFid = null; $('#upFile').value = ''; $('#upFile').click(); break;
+    case 'view': e.stopPropagation(); openDrawer(fid); break;
+    case 'edit-fund': e.stopPropagation(); editFund(fid); break;
+    case 'close-drawer': closeDrawer(); break;
+    case 'rm-upload': { const f = FD(data, fid); if (!(await confirmBox(`Remove today's files for ${f.code}?`, 'The fund goes back to pending.', 'Remove'))) break; const code = fkey(f); commit(d => { const dd = d.days[DAY]; if (dd) delete dd.uploads[code]; }, `${f.code}: files removed`); break; }
+    case 'dl-xml': downloadXml(); break;
+    case 'dl-real': downloadRealised(); break;
+    case 'dl-xml-fa': downloadXml(a.dataset.fa); break;
+    case 'dl-work': if (!today().sale) { toast('Upload today\'s sale file first', true); break; } saveBlob(new Blob([buildWorking(allCalcs())], { type: 'application/vnd.ms-excel' }), `TRACES_working_${fileDate()}.xml`); toast('Working downloaded (opens in Excel)'); break;
+    case 'mtab': ui.mtab = a.dataset.t; render(); break;
+    case 'out-add': commit(d => { d.out = cleanOut(d.out); d.out.push({ tag: 'NEW_TAG', src: 'tag', val: '', on: true }); }, 'Output tag added — set its name and source'); break;
+    case 'out-reset': if (await confirmBox('Reset output tags?', 'The output goes back to the BlackRock sample format — for the whole team.', 'Reset')) commit(d => { d.out = defOut(); }, 'Output tags reset'); break;
+    case 'out-del': { const i = +a.dataset.i; if (await confirmBox(`Remove output tag ${data.out[i].tag}?`, 'It will no longer be written in the XML — for the whole team.', 'Remove')) commit(d => { d.out = cleanOut(d.out); d.out.splice(i, 1); }, 'Output tag removed'); break; }
+    case 'out-move': { const i = +a.dataset.i, j = i + +a.dataset.dir; if (j < 0 || j >= data.out.length) break; commit(d => { d.out = cleanOut(d.out); [d.out[i], d.out[j]] = [d.out[j], d.out[i]]; }); break; }
+    case 'map-def': { const g = a.dataset.g, k = a.dataset.k; commit(d => { d.map = cleanMap(d.map); d.map[g][k] = defMap()[g][k]; }, 'Back to default'); break; }
+    case 'map-reset': if (await confirmBox('Reset column mapping?', 'Every heading goes back to the default — for the whole team.', 'Reset')) commit(d => { d.map = defMap(); }, 'Column mapping reset'); break;
+    case 'm-add': { const id = uid(), fa = ui.mfa || 'BNY'; commit(d => d.funds.push({ id, fa, code: '', name: '', person: '', aladdin: '', portfolio: '', postAs: '' })); ui.mq = ''; render(); setTimeout(() => { const i = document.querySelector(`[data-mf="${id}"][data-k="code"]`); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 30); break; }
+    case 'm-del': { const f = FD(data, fid); if (await confirmBox(`Delete fund ${f.code || '(new)'}?`, 'Removes it from the master — for everyone.')) commit(d => { d.funds = d.funds.filter(x => x.id !== fid); }, 'Fund deleted'); break; }
+    case 'reset-set': if (await confirmBox('Reset tax settings?', 'All rates go back to the defaults — for the whole team.', 'Reset')) commit(d => { d.settings = { ...DEF_SET }; }, 'Tax settings reset'); break;
+    case 'settings': openSettings(); break;
+    case 'close-modal': closeModal(); break;
+    case 'save-name': localStorage.setItem(K.name, clean($('#s-name').value, 60)); toast('Name saved'); render(); break;
+    case 'lock': lockNow(); break;
+    case 'refresh': if (mode() === 'local') toast('Team sharing is not connected'); else await pull(true); break;
+    case 'clear-today': if (await confirmBox('Clear today\'s files?', 'The sale file and every fund\'s uploads for today are removed — for the whole team.', 'Clear')) { closeModal(); commit(d => { delete d.days[DAY]; }, 'Today\'s files cleared'); } break;
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#modalWrap').classList.contains('show')) closeModal(); else if (ui.drawer) closeDrawer(); } });
+['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => {
+  e.preventDefault();
+  if (ev === 'drop' && started && e.dataTransfer && e.dataTransfer.files.length) { const fid = e.target.closest && e.target.closest('[data-fid]'); handleUploads([...e.dataTransfer.files], fid && ui.page === 'fa' ? fid.dataset.fid : null); }
+}));
+
+/* ===================== LOCK SCREEN ===================== */
+let pin = '', busy = false, started = false, lastActive = Date.now();
+function buildKeypad() {
+  $('#keypad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map(k => k === '' ? '<span class="key blank"></span>' : `<button class="key" data-k="${k}">${k === '⌫' ? ic('back', 20) : k}</button>`).join('');
+  $('#keypad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+}
+function press(k) {
+  if ($('#lock').classList.contains('out') || busy) return;
+  if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+  $('#lockMsg').textContent = '';
+  const dots = $('#pinDots'); dots.classList.remove('err');
+  [...dots.children].forEach((s, i) => s.classList.toggle('on', i < pin.length));
+  if (pin.length === 4) setTimeout(checkPin, 120);
+}
+const failState = () => lsGet(K.fail, { n: 0, until: 0 });
+function resetPin(msg, err) {
+  const dots = $('#pinDots'), card = $('#lockCard');
+  if (err) { dots.classList.add('err'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+  $('#lockMsg').textContent = msg || '';
+  setTimeout(() => { pin = ''; dots.classList.remove('err'); [...dots.children].forEach(s => s.classList.remove('on')); busy = false; }, 500);
+}
+async function sha256hex(str) { const h = await crypto.subtle.digest('SHA-256', te.encode(str)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function checkPin() {
+  if (busy) return; busy = true;
+  const p = pin, f0 = failState();
+  if (f0.until > Date.now()) { resetPin(`Too many attempts. Try again in ${Math.ceil((f0.until - Date.now()) / 1000)} s.`, true); return; }
+  if (!window.crypto || !crypto.subtle) { resetPin('Please open the https:// link (secure mode needed).', true); return; }
+  $('#lockMsg').style.color = 'var(--muted)'; $('#lockMsg').textContent = 'Verifying…';
+  let ok = false;
+  try {
+    ok = (await sha256hex('gmk-workboard:' + p)) === CONFIG.pinHash;
+    for (const code of [CONFIG.teamKey, localStorage.getItem(K.teamKey)].filter(Boolean)) {
+      try { const t = await openTeamKey(p, code); session.token = t.t; session.conn = { owner: t.owner, repo: t.repo, branch: t.branch }; ok = true; break; } catch (e) {}
+    }
+    if (ok) { let salt = localStorage.getItem(K.salt); if (!salt) { salt = toB64(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem(K.salt, salt); } session.key = await deriveKey(p, salt); session.pin = p; }
+  } catch (e) { ok = false; }
+  $('#lockMsg').style.color = '';
+  if (ok) { lsSet(K.fail, { n: 0, until: 0 }); pin = ''; busy = false; await afterUnlock(); return; }
+  const f = failState(); f.n++;
+  if (f.n % CONFIG.maxAttempts === 0) f.until = Date.now() + 60000 * Math.pow(2, f.n / CONFIG.maxAttempts - 1);
+  lsSet(K.fail, f);
+  resetPin(f.until > Date.now() ? `Too many attempts. Locked for ${Math.round((f.until - Date.now()) / 60000)} min.` : `Incorrect PIN. ${CONFIG.maxAttempts - (f.n % CONFIG.maxAttempts)} attempt(s) left.`, true);
+}
+async function afterUnlock() {
+  const raw = lsGet(K.data, null);
+  if (raw && raw.sealed) { try { data = normalize(await unseal(session.key, raw.sealed)); } catch (e) { data = normalize(null); } }
+  saveLocal();
+  $('#lock').classList.add('out'); setTimeout(() => $('#lock').classList.add('hidden'), 350);
+  $('#app').classList.remove('hidden');
+  startApp();
+}
+async function lockNow() {
+  if (pending.length && mode() === 'live') { toast('Saving your changes before locking…'); try { await doSync(); } catch (e) {} }
+  session.key = null; session.token = ''; session.pin = '';
+  location.hash = '#/'; location.reload();
+}
+['pointermove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true, capture: true }));
+document.addEventListener('keydown', e => { if ($('#lock').classList.contains('out')) return; if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); });
+function startApp() {
+  if (started) return; started = true;
+  routeFromHash(); render(); setSync(mode() === 'live' ? 'synced' : 'local');
+  if (mode() === 'live') pull(true, true);
+  setInterval(() => pull(false), CONFIG.pollSeconds * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(false); });
+  setInterval(() => { const now = todayKey(); if (now === DAY) return; DAY = now; closeDrawer(); render(); toast('New day — upload today\'s files'); }, 20000);
+  setInterval(() => { if (session.key && Date.now() - lastActive > CONFIG.autoLockMinutes * 60000) lockNow(); }, 20000);
+}
+paintIcons();
+buildKeypad();
+if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.body.innerHTML = ''; } }
+
+</script>
+</body>
+</html>
